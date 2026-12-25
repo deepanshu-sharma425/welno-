@@ -89,12 +89,19 @@ function measure(s: Session, history: Session[], recovered: number | null): Reco
   };
 }
 
-const advice: Record<Factor, (v: number, ideal: number, goal: Goal) => string> = {
+/** What to say when a workout felt too easy and too hard. */
+const effortAdvice: Record<Category, [harder: string, easier: string]> = {
+  Strength: ['Push a bit harder. Your last reps should feel like you have two or three left.', 'Ease off slightly. Leave a rep or two in reserve so you can recover.'],
+  Cardio: ['Go a bit faster or steeper next time, until talking takes some effort.', 'Ease off slightly, to a pace where you can still say a short sentence.'],
+  Mobility: ['Stretch a little further, until you feel a gentle pull.', 'Ease off slightly. A stretch should pull, not hurt.'],
+};
+const advice: Record<Factor, (v: number, ideal: number, goal: Goal, category: Category) => string> = {
   completion: () => 'Finish more of the planned sets. If time is short, drop an exercise before you start.',
   reps: (v) => (v < 1 ? 'Use a lighter weight so you can reach the target reps.' : 'You passed the target reps easily. Add a little weight.'),
-  effort: (v, ideal) => (v < ideal
-    ? 'Push a bit harder. Your last reps should feel like you have two or three left.'
-    : 'Ease off slightly. Leave a rep or two in reserve so you can recover.'),
+  effort: (v, ideal, _goal, category) => {
+    const [harder, easier] = effortAdvice[category];
+    return v < ideal ? harder : easier;
+  },
   pace: (v, ideal, goal) => {
     if (v > ideal) return goal === 'Lose fat' ? 'Shorten your rests to about a minute to keep your heart rate up.' : 'Shorten your rests to keep the session on schedule.';
     return goal === 'Get stronger' ? 'Rest two to four minutes between heavy sets.' : 'Slow down and rest fully between sets.';
@@ -159,7 +166,7 @@ export function assess(s: Session, history: Session[]): Assessment {
     verdict: score >= model.good ? 'Good' : score >= model.fair ? 'Fair' : 'Needs work',
     improvements: toFix.slice(0, 3).map(({ f }) => (f === 'recovery' && tired
       ? `${muscleNames[tired.muscle]} hadn’t recovered yet. Give it about ${recoveryHours[tired.muscle]} hours between hard sessions.`
-      : advice[f](inputs[f], ideal[f], goal))),
+      : advice[f](inputs[f], ideal[f], goal, s.category))),
     strengths: parts.filter((p) => p.gain < 0.02 && p.cost < 0.02).map(({ f }) => praise[f]).slice(0, 3),
   };
 }

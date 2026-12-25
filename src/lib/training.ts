@@ -89,14 +89,21 @@ export function nextDrop({ reps, kg, seconds }: Part): Part {
   return { reps, kg: Math.max(0, Math.min(Math.round((kg * 0.8) / 2.5) * 2.5, kg - 2.5)), seconds };
 }
 
+/** Hard sets that a minute of cardio tires a muscle like. A rough guide: walking hardly does, and sprints do most. First match wins. */
+const strains: [RegExp, number][] = [
+  [/^walking|^aqua|kickboard/i, 0.005], [/sprint|shuttle|burpees/i, 0.12],
+  [/running|jogging|runner|stair|step mill|rope|fan bike|high knees|butt kicks|jumping jacks/i, 0.04],
+];
+const strainOf = (name: string) => strains.find(([names]) => names.test(name))?.[1] ?? 0.02;
+
 /** Training stress in "hard set" units. Each drop counts as half a set. */
 function load(e: ExerciseLog): number {
+  if (e.kind === 'cardio') return Math.min(e.sets.reduce((sum, s) => sum + s.parts[0].seconds / 60, 0) * strainOf(e.name), 8);
   const total = e.sets.reduce((sum, s) => {
     const timed = s.parts[0].seconds;
     return sum + (timed ? timed / 90 : 1 + 0.5 * (s.parts.length - 1));
   }, 0);
-  if (e.kind === 'reps') return total;
-  return Math.min(total, 8) * (e.kind === 'stretch' ? 0.4 : 1);
+  return e.kind === 'reps' ? total : Math.min(total, 8) * 0.4;
 }
 
 function addLoad(into: Heat, e: ExerciseLog, scale = 1) {
@@ -111,13 +118,15 @@ const toHeat = (loads: Heat): Heat =>
   Object.fromEntries(Object.entries(loads).map(([m, l]) => [m, 1 - Math.exp(-l / 4)]));
 
 export type HeatFrame = { label: string; heat: Heat };
+/** The least a worked muscle shows on the body map, so easy work can still be seen. */
+const FAINT = 0.12;
 
 /** Heat after each exercise in turn, for replaying a workout. */
 export function heatFrames(exercises: ExerciseLog[]): HeatFrame[] {
   const loads: Heat = {};
   return exercises.filter((e) => e.sets.length).map((e) => {
     addLoad(loads, e);
-    return { label: e.name, heat: toHeat(loads) };
+    return { label: e.name, heat: Object.fromEntries(Object.entries(toHeat(loads)).map(([m, h]) => [m, Math.max(h, FAINT)])) };
   });
 }
 
@@ -131,14 +140,23 @@ export const recoveryHours: Record<Muscle, number> = {
 
 export type Recovery = { muscle: Muscle; recovered: number; hoursLeft: number };
 
-/** How recovered each recently trained muscle is at a moment in time, most tired first. Lighter work needs less time. */
+/** Stretching doesn't tire a muscle, so it needs no recovery and isn't a hard set. */
+const tiring = (e: ExerciseLog) => e.kind !== 'stretch';
+
+/**
+ * How recovered each recently trained muscle is at a moment in time, most tired first. Lighter work needs less time, and
+ * work as light as a walk needs none.
+ */
 export function recovery(sessions: Session[], at: number): Recovery[] {
   const tired: Partial<Record<Muscle, Recovery>> = {};
   for (const s of sessions) {
     const elapsed = (at - endOf(s)) / HOUR;
     if (elapsed >= 72) continue;
-    const heat = heatFrames(s.exercises).at(-1)?.heat ?? {};
+    const loads: Heat = {};
+    for (const e of s.exercises) if (tiring(e)) addLoad(loads, e);
+    const heat = toHeat(loads);
     for (const muscle of Object.keys(heat) as Muscle[]) {
+      if (heat[muscle]! < 0.1) continue;
       const needed = recoveryHours[muscle] * Math.min(1, heat[muscle]! / 0.6);
       const hoursLeft = needed - Math.max(elapsed, 0);
       if (hoursLeft > (tired[muscle]?.hoursLeft ?? 0)) tired[muscle] = { muscle, hoursLeft, recovered: 1 - hoursLeft / needed };
@@ -150,11 +168,11 @@ export function recovery(sessions: Session[], at: number): Recovery[] {
 const DAY = 24 * HOUR;
 const endOf = (s: Session) => s.startedAt + s.seconds * 1000;
 
-/** Hard sets per muscle in workouts started from `from` up to `to`. Sets that only help out count as half. */
+/** Hard sets per muscle in workouts started from `from` up to `to`, to the nearest half. Sets that only help out count as half. */
 export function setsByMuscle(sessions: Session[], from: number, to: number): Heat {
   const loads: Heat = {};
-  for (const s of sessions) if (s.startedAt >= from && s.startedAt < to) for (const e of s.exercises) addLoad(loads, e);
-  return loads;
+  for (const s of sessions) if (s.startedAt >= from && s.startedAt < to) for (const e of s.exercises) if (tiring(e)) addLoad(loads, e);
+  return Object.fromEntries(Object.entries(loads).map(([m, n]) => [m, Math.round(n * 2) / 2]).filter(([, n]) => n));
 }
 
 export type MuscleStatus = Recovery & { /** Hard sets in the last 7 days. */ sets: number; /** Hours since it was last worked, or null if it never was. */ since: number | null };

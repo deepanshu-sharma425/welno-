@@ -50,9 +50,11 @@ export function ExerciseMotion({ name }: { name: string }) {
     );
   }
   return (
-    <View style={styles.motion} accessible accessibilityRole="image" accessibilityLabel={`${name}, moving between the start and end position`}>
-      <View style={[StyleSheet.absoluteFill, { opacity: end ? 0 : 1 }]}>{frame('left')}</View>
-      <View style={[StyleSheet.absoluteFill, { opacity: end ? 1 : 0 }]}>{frame('right')}</View>
+    <View style={styles.middle}>
+      <View style={styles.motion} accessible accessibilityRole="image" accessibilityLabel={`${name}, moving between the start and end position`}>
+        <View style={[StyleSheet.absoluteFill, { opacity: end ? 0 : 1 }]}>{frame('left')}</View>
+        <View style={[StyleSheet.absoluteFill, { opacity: end ? 1 : 0 }]}>{frame('right')}</View>
+      </View>
     </View>
   );
 }
@@ -63,6 +65,9 @@ const BACKDROP = '#C9CCD2';
 const useStyles = makeStyles(({ colors }) => ({
   thumb: { width: 54, height: 54, borderRadius: radius.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: BACKDROP },
   done: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: `${colors.accent}D9` },
-  motion: { aspectRatio: 1, width: '100%', maxWidth: 300, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: BACKDROP },
+  // The width limit has its own box. On phones, `maxWidth` and `aspectRatio` together give a tall frame that cuts the picture.
+  // At 320 wide, each 960-pixel half is still sharp on the finest screens.
+  middle: { width: '100%', maxWidth: 320, alignSelf: 'center' },
+  motion: { aspectRatio: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: BACKDROP },
   pair: { aspectRatio: 2, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: BACKDROP },
 }));

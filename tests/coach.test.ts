@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { averageKg, freshest, heatFrames, nextDrop, previousOf, gymWeek, recovery, trainingGoals, volumeKg, type ExerciseLog, type Session } from '../src/lib/training.ts';
+import { averageKg, freshest, heatFrames, hottest, nextDrop, previousOf, gymWeek, recovery, setsByMuscle, trainingGoals, volumeKg, type ExerciseLog, type Session } from '../src/lib/training.ts';
 import { assess, predict } from '../src/ml/coach.ts';
 
 const HOUR = 3_600_000;
@@ -70,6 +70,32 @@ test('chest takes 48 hours after hard sets, and its fatigue falls steadily', () 
 test('lighter work recovers sooner', () => {
   const light = recovery([session({ seconds: 0, exercises: [bench(1)] })], now).find((r) => r.muscle === 'chest')!;
   assert.ok(light.hoursLeft < 24);
+});
+
+test('a walk or a stretch leaves the legs ready, a run needs about a day and sprints need more', () => {
+  const after = (name: string, minutes: number, kind: ExerciseLog['kind'] = 'cardio') => {
+    const e: ExerciseLog = { name, kind, primary: ['quadriceps'], secondary: ['calves'], target: { sets: 1, reps: 0, kg: 0, seconds: 600 }, sets: [{ parts: [{ reps: 0, kg: 0, seconds: minutes * 60 }] }] };
+    const list = [session({ seconds: 0, exercises: [e] })];
+    return { hours: recovery(list, now)[0]?.hoursLeft ?? 0, sets: setsByMuscle(list, 0, now + 1).quadriceps ?? 0, shown: heatFrames([e])[0].heat };
+  };
+  for (const minutes of [10, 30, 60]) assert.equal(after('Walking, Treadmill', minutes).hours, 0, `${minutes} minutes`);
+  assert.deepEqual([after('Walking, Treadmill', 30).sets, after('Running, Outdoor', 30).sets], [0, 1]);
+  assert.deepEqual([after('Hamstring Stretch', 5, 'stretch').hours, after('Hamstring Stretch', 5, 'stretch').sets], [0, 0]);
+  const [ride, run, longRun, sprints] = [after('Bicycling, Stationary', 30), after('Running, Outdoor', 30), after('Running, Outdoor', 60), after('Sprints', 30)];
+  assert.ok(run.hours > 18 && run.hours < 40, `${run.hours}`);
+  assert.ok(ride.hours < run.hours && run.hours < longRun.hours && longRun.hours < 72 && sprints.hours > longRun.hours);
+  // The body map still shows which muscles a walk used, only faintly.
+  assert.deepEqual(hottest(after('Walking, Treadmill', 10).shown), ['Quads', 'Calves']);
+  assert.ok(after('Walking, Treadmill', 10).shown.quadriceps! < 0.2);
+});
+
+test('advice about effort fits the kind of workout', () => {
+  const walk: ExerciseLog = { name: 'Walking, Outdoor', kind: 'cardio', primary: ['quadriceps'], secondary: [], target: { sets: 1, reps: 0, kg: 0, seconds: 1800 }, sets: [{ parts: [{ reps: 0, kg: 0, seconds: 1800 }] }] };
+  const about = (s: Partial<Session>) => assess(session(s), []).improvements.join(' ');
+  const easyWalk = about({ category: 'Cardio', exercises: [walk], seconds: 1800, effort: 3 });
+  assert.match(easyWalk, /talking takes some effort/);
+  assert.doesNotMatch(easyWalk, /\breps?\b/);
+  assert.match(about({ effort: 3 }), /last reps/);
 });
 
 test('drop sets lower the weight, add volume and add heat', () => {

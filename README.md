@@ -19,7 +19,7 @@
 <table>
   <tr>
     <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
-    <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with activity rings, calories, minutes and weight"></td>
+    <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with the streak in the top corner, activity rings, calories and minutes"></td>
     <td><img src="docs/screenshots/workout.png" width="200" alt="A workout in progress with a new record and a rest timer"></td>
     <td><img src="docs/screenshots/recovery.png" width="200" alt="3D body with every muscle drawn, showing which are tired and which have recovered"></td>
   </tr>
@@ -104,14 +104,14 @@
   <tr>
     <td><img src="docs/screenshots/food.png" width="200" alt="Today’s food with calories, protein, carbs and fat"></td>
     <td><img src="docs/screenshots/burn.png" width="200" alt="What the person really burns in a day and how it was worked out"></td>
-    <td><img src="docs/screenshots/weight.png" width="200" alt="Weight history by month"></td>
-    <td><img src="docs/screenshots/stats.png" width="200" alt="Calories for the last seven days as a bar chart"></td>
+    <td><img src="docs/screenshots/weight.png" width="200" alt="Weight over three months as a graph, with the target as a dotted line"></td>
+    <td><img src="docs/screenshots/stats.png" width="200" alt="Strength over three months as a graph, with how much each lift went up"></td>
   </tr>
   <tr>
     <td align="center">Food</td>
     <td align="center">Real daily burn</td>
-    <td align="center">Weight history</td>
-    <td align="center">Last 7 days</td>
+    <td align="center">Weight graph</td>
+    <td align="center">Strength graph</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/muscles.png" width="200" alt="3D body zoomed in on the upper back, lit up by the sets done this week"></td>
@@ -170,7 +170,7 @@ These are estimates, not medical advice. All of this maths runs on the phone.
 | Daily food goals | Your burn, adjusted for your goal | The real daily burn when there is one, otherwise an activity estimate |
 | When to add weight | Every planned set reached its reps last time | Double progression |
 | Number of sets next time | Your ratings for pump, work and soreness | A muscle that is still sore never gets more |
-| Muscle recovery | Hard sets, then up to 24 to 72 hours depending on the muscle | Typical recovery times |
+| Muscle recovery | Hard sets, then up to 24 to 72 hours depending on the muscle. A walk needs none, and half an hour of running about a day | Typical recovery times |
 | Best lift | Weight and reps of the best set, up to 12 reps | Epley formula |
 | Strength over time | Average change in the best lift, over every lift done on more than one day | The best of four weeks, so one light day changes nothing |
 
@@ -342,7 +342,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-133 tests cover the calorie, food, recovery, progression, record and graph maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+135 tests cover the calorie, food, recovery, progression, record and graph maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 
