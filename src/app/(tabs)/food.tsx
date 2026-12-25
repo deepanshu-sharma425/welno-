@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FoodSummary } from '@/components/FoodSummary';
 import { MealRow } from '@/components/MealRow';
 import { Toast } from '@/components/Toast';
-import { Button, Card, IconButton, Screen, T } from '@/components/ui';
+import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { describePortion, number } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
@@ -101,7 +101,7 @@ function Entry({ entry, divider, onPress }: { entry: FoodEntry; divider: boolean
   const styles = useStyles();
   const m = entryMacros(entry);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.entry, divider && styles.divider]}>
+    <Touch accessibilityRole="button" onPress={onPress} style={[styles.entry, divider && styles.divider]}>
       <View style={{ flex: 1 }}>
         <T variant="label" numberOfLines={2}>{entry.food.name}</T>
         <T variant="small" color={colors.muted}>{describePortion(entry.portion, entry.count)}</T>
@@ -110,7 +110,7 @@ function Entry({ entry, divider, onPress }: { entry: FoodEntry; divider: boolean
         </T>
       </View>
       <T variant="label">{Math.round(m.kcal)} kcal</T>
-    </Pressable>
+    </Touch>
   );
 }
 

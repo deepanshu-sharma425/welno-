@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { activeKcal, metRange, plannedKcal, restingKcal, stepsInWorkout, walkingKcal, weightOn, type Person } from '../src/lib/calories.ts';
+import { activeKcal, ageOf, bornFor, isMinor, metRange, plannedKcal, restingKcal, stepsInWorkout, type Person, walkingKcal, weightOn } from '../src/lib/calories.ts';
 import { suggestFood } from '../src/lib/nutrition.ts';
 import { restFor, type ExerciseLog, type Kind, type Muscle } from '../src/lib/training.ts';
 
@@ -116,4 +116,11 @@ test('food goals use age and gym days, and never cut for someone still growing',
   assert.ok(at(year - 16).kcal > at(year - 19).kcal + 300);
   // The macros add up to the calories.
   for (const g of [young, older]) assert.ok(Math.abs(g.protein * 4 + g.carbs * 4 + g.fat * 9 - g.kcal) < 40);
+});
+
+test('an age is kept as a birth year, so it grows with the calendar', () => {
+  assert.equal(ageOf(bornFor(27, 2026), 2026), 27);
+  assert.equal(ageOf(bornFor(27, 2026), 2028), 29);
+  assert.deepEqual([12, 13, 99, 100, 0, NaN, 20.5].map((age) => bornFor(age, 2026) !== null), [false, true, true, false, false, false, false]);
+  assert.deepEqual([isMinor(bornFor(17, 2026), 2026), isMinor(bornFor(18, 2026), 2026)], [true, false]);
 });

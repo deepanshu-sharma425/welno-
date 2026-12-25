@@ -6,6 +6,8 @@ export type Sex = 'Female' | 'Male';
 export type Person = { kg: number; cm: number; /** Birth year. */ born: number | null; sex: Sex | null };
 
 export const ageOf = (born: number | null, year = new Date().getFullYear()) => (born === null ? null : year - born);
+/** The birth year to keep for an age, so it stays right as years pass. Null when the age isn't one the app is for. */
+export const bornFor = (age: number, year = new Date().getFullYear()) => (Number.isInteger(age) && age >= 13 && age <= 99 ? year - age : null);
 /** Weight-loss maths and BMI ranges are made for adults. */
 export const isMinor = (born: number | null, year?: number) => (ageOf(born, year) ?? 18) < 18;
 

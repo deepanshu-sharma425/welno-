@@ -10,6 +10,10 @@ export function useWeight() {
   return {
     unit,
     show: (kg: number) => `${metric ? number(kg, 1) : number(kg * LB)} ${unit}`,
+    /** For small differences, where a whole pound is too coarse. */
+    fine: (kg: number) => `${number(metric ? kg : kg * LB, 1)} ${unit}`,
+    /** Turns an amount per kg into one per kg or lb, to two figures. */
+    per: (perKg: number) => Number((metric ? perKg : perKg / LB).toPrecision(2)),
     /** One press of a weight stepper, in kg. */
     step: (kg: number, dir: 1 | -1) => (metric ? Math.max(0, kg + dir * 2.5) : Math.max(0, (Math.round((kg * LB) / 5) + dir) * 5) / LB),
   };

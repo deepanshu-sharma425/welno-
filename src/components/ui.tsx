@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Pressable, ScrollView, Text, View,
-  type StyleProp, type TextProps, type ViewStyle,
+  type PressableProps, type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,6 +66,14 @@ export function IconTile({ name, bg, color }: {
     </View>
   );
 }
+
+/** Anything else that can be pressed, such as a row. It answers with a light tick, like everything you touch. */
+export const Touch = ({ onPress, ...rest }: PressableProps) => (
+  <Pressable accessibilityRole="button" {...rest} onPress={(e) => {
+    tap();
+    onPress?.(e);
+  }} />
+);
 
 export function Button({ title, onPress, icon, disabled, bg, color: textColor, style }: {
   title: string; onPress: () => void; icon?: IconName; disabled?: boolean; bg?: string; color?: string;

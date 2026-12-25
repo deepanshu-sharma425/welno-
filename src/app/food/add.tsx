@@ -1,9 +1,9 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, IconButton, T } from '@/components/ui';
+import { Button, IconButton, T, Touch } from '@/components/ui';
 import { useFoodIndex } from '@/lib/foods';
 import { mealAt, searchFoods, type Food } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
@@ -67,7 +67,7 @@ const Row = memo(function Row({ food, day, meal }: { food: Food; day: string; me
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" style={styles.row}
+    <Touch accessibilityRole="button" style={styles.row}
       onPress={() => router.push({ pathname: '/food/amount', params: { day, meal, name: food.name } })}>
       <View style={{ flex: 1 }}>
         <T variant="label" numberOfLines={2}>{food.name}</T>
@@ -76,7 +76,7 @@ const Row = memo(function Row({ food, day, meal }: { food: Food; day: string; me
         </T>
       </View>
       <T variant="label">{Math.round(food.kcal)} kcal</T>
-    </Pressable>
+    </Touch>
   );
 });
 

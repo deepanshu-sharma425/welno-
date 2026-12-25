@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { RecoveryView } from '@/components/RecoveryView';
+import { ahead, RecoveryView, type When } from '@/components/RecoveryView';
 import { Button, Screen, T } from '@/components/ui';
 import { READY } from '@/lib/generate';
 import { useNow } from '@/lib/hooks';
@@ -15,14 +15,16 @@ export default function RecoveryScreen() {
   const { colors } = useTheme();
   const sessions = useStore((s) => s.sessions);
   const now = useNow(60_000);
-  const ready = useMemo(() => all - recovery(sessions, now).filter((r) => r.recovered < READY).length, [sessions, now]);
+  const [when, setWhen] = useState<When>('Now');
+  const hours = ahead[when];
+  const ready = useMemo(() => all - recovery(sessions, now + hours * 3_600_000).filter((r) => r.recovered < READY).length, [sessions, now, hours]);
   return (
     <Screen>
       <View>
         <T variant="title">Recovery</T>
-        <T color={colors.muted}>{ready === all ? 'Every muscle is ready to train' : `${ready} of ${all} muscles are ready to train`}</T>
+        <T color={colors.muted}>{ready === all ? 'Every muscle' : `${ready} of ${all} muscles`} {hours ? `will be ready in ${hours} h` : `${ready === all ? 'is' : 'are'} ready to train`}</T>
       </View>
-      <RecoveryView />
+      <RecoveryView when={when} onWhen={setWhen} />
       <Button title="Build a workout from what’s ready" icon="flash" onPress={() => router.push('/generate')} />
     </Screen>
   );

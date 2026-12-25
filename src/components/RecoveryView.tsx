@@ -11,19 +11,20 @@ import { HeatBody, HeatLegend } from './HeatBody';
 import { Card, IconButton, Segments, T } from './ui';
 
 const options = ['Now', '+12 h', '+24 h', '+48 h'] as const;
-const ahead = { Now: 0, '+12 h': 12, '+24 h': 24, '+48 h': 48 };
+export type When = (typeof options)[number];
+/** Hours from now. */
+export const ahead: Record<When, number> = { Now: 0, '+12 h': 12, '+24 h': 24, '+48 h': 48 };
 
 const ago = (h: number) => (h < 1 ? 'just now' : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`);
 const worked = ({ sets, since }: MuscleStatus) =>
   since === null ? 'Not trained yet' : `${sets ? `${number(sets, 1)} ${sets === 1 ? 'set' : 'sets'} this week` : 'No sets this week'}, last ${ago(since)}`;
 
-export function RecoveryView() {
+export function RecoveryView({ when, onWhen }: { when: When; onWhen: (w: When) => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const sessions = useStore((s) => s.sessions);
   const now = useNow(60_000);
-  const [when, setWhen] = useState<(typeof options)[number]>('Now');
   const [picked, setPicked] = useState<Muscle | null>(null);
   const [flat, setFlat] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -37,7 +38,7 @@ export function RecoveryView() {
 
   return (
     <>
-      <Segments options={options} value={when} onChange={setWhen} />
+      <Segments options={options} value={when} onChange={onWhen} />
       <Card style={map ? { gap: space.lg } : styles.panel}>
         {map ? <HeatBody heat={heat} /> : (
           <BodyModel heat={heat} picked={picked} size={Math.min(width - space.xl * 2, 380)} onFail={() => setBroken(true)}

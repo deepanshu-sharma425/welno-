@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { logOut } from '@/lib/account';
+import { fail } from '@/lib/haptics';
 import { space } from '@/theme';
 import { Button, T } from './ui';
 
@@ -10,6 +11,7 @@ export function LogOut({ bg }: { bg: string }) {
   const leave = async (force: boolean) => {
     setState('busy');
     const result = await logOut(force);
+    if (result !== 'done') fail();
     setState(result === 'done' ? 'idle' : result);
   };
   return (

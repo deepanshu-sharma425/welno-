@@ -9,6 +9,7 @@ import { StreakCard } from '@/components/StreakCard';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { number } from '@/lib/format';
+import { fail, success } from '@/lib/haptics';
 import { unsent, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
 
@@ -58,7 +59,9 @@ function Backup() {
       </T>
       <Button title="Back up now" bg={colors.bg} disabled={state === 'busy'} onPress={async () => {
         setState('busy');
-        setState((await sync()) ? 'idle' : 'failed');
+        const done = await sync();
+        (done ? success : fail)();
+        setState(done ? 'idle' : 'failed');
       }} />
     </Card>
   );

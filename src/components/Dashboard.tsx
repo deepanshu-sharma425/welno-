@@ -12,7 +12,7 @@ import { useBurn } from '@/lib/use-burn';
 import { dayKey, lastDays, muscleNames, recovery, totalsByDay } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Line } from './Line';
-import { Button, T } from './ui';
+import { Button, T, Touch } from './ui';
 
 const versus = (c: Compared) => {
   const percent = change(c);
@@ -77,13 +77,13 @@ export function Dashboard({ now }: { now: number }) {
       </View>
       <Button title={due ? 'Time to weigh in' : 'Update weight'} icon="scale-outline" bg={due ? undefined : colors.surface} onPress={() => router.push('/weight')} />
       {stuck !== null && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/weight')} style={({ pressed }) => [styles.note, pressed && { opacity: 0.75 }]}>
+        <Touch accessibilityRole="button" onPress={() => router.push('/weight')} style={({ pressed }) => [styles.note, pressed && { opacity: 0.75 }]}>
           <View style={styles.dot} />
           <View style={{ flex: 1 }}>
             <T variant="label">Your weight has held at {weight.show(stuck)} for two weeks</T>
             <T color={colors.muted}>{plateauAdvice(lastDays(7, new Date(now)).slice(0, 6).map((d) => steps.days[dayKey(d)] ?? 0))}</T>
           </View>
-        </Pressable>
+        </Touch>
       )}
       {notes.map((note) => (
         <View key={note} style={styles.note}>

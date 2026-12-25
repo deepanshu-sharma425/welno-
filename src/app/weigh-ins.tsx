@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, IconButton, T } from '@/components/ui';
 import { shortDate, useWeight } from '@/lib/format';
+import { remove } from '@/lib/haptics';
 import { weighInsByMonth, type WeighIn } from '@/lib/insights';
 import { deleteWeighIn, useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -87,7 +88,10 @@ const Row = memo(function Row({ item, top, bottom, only, kg, change }: { item: W
       </View>
       <T variant="small" color={colors.muted}>{change}</T>
       {/* The last one left is the current weight, so it stays. */}
-      {!only && <IconButton name="trash-outline" label={`Delete weigh-in from ${shortDate(item.at)}`} bg={colors.bg} onPress={() => deleteWeighIn(item.day)} />}
+      {!only && <IconButton name="trash-outline" label={`Delete weigh-in from ${shortDate(item.at)}`} bg={colors.bg} onPress={() => {
+        remove();
+        deleteWeighIn(item.day);
+      }} />}
     </View>
   );
 });

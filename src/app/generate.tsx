@@ -1,20 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GearPicker, LengthPicker } from '@/components/choices';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { Button, Card, Chip, IconButton, Screen, Segments, T } from '@/components/ui';
+import { Button, Card, Chip, IconButton, Screen, Segments, T, Touch } from '@/components/ui';
 import { findExercise, minutesFor } from '@/data/routines';
-import { gear as allGear, type Gear } from '@/data/staples';
 import { sync } from '@/lib/api';
 import { duration, useWeight } from '@/lib/format';
 import { generate, pickable, readyMuscles, swap, titleFor, type Built } from '@/lib/generate';
 import { success } from '@/lib/haptics';
-import { keepRoutine, saveProfile, startBuilt, useStore } from '@/lib/store';
+import { keepRoutine, startBuilt, useStore } from '@/lib/store';
 import { muscleNames, muscleStatus, type Muscle } from '@/lib/training';
 import { makeStyles, space, useTheme } from '@/theme';
 
-const lengths = ['20', '30', '45', '60', '75'] as const;
 const ways = ['Recovered muscles', 'I’ll pick'] as const;
 
 /** Builds a workout from the time, equipment and recovered muscles someone has today. */
@@ -42,7 +41,6 @@ export default function GenerateScreen() {
   const title = titleFor(items, findExercise);
   const recovered = (m: Muscle) => Math.floor((status.find((s) => s.muscle === m)?.recovered ?? 1) * 100);
 
-  const toggleGear = (g: Gear) => saveProfile({ gear: gear.includes(g) ? gear.filter((x) => x !== g) : [...gear, g] });
   const leave = () => {
     void sync();
     if (router.canGoBack()) router.back();
@@ -59,15 +57,12 @@ export default function GenerateScreen() {
 
         <View style={styles.section}>
           <T variant="heading">Minutes</T>
-          <Segments options={lengths} value={lengths.find((l) => Number(l) === minutes) ?? null} onChange={(l) => saveProfile({ minutes: Number(l) })} />
+          <LengthPicker />
         </View>
 
         <View style={styles.section}>
           <T variant="heading">Equipment</T>
-          <View style={styles.chips}>
-            {allGear.map((g) => <Chip key={g} label={g} selected={gear.includes(g)} onPress={() => toggleGear(g)} />)}
-          </View>
-          {gear.length === 0 && <T variant="small" color={colors.muted}>Nothing ticked, so it’s all bodyweight.</T>}
+          <GearPicker />
         </View>
 
         <View style={styles.section}>
@@ -97,7 +92,7 @@ export default function GenerateScreen() {
                 const other = swap(items, item.name, wish, sessions, findExercise);
                 return (
                   <View key={item.name} style={[styles.row, i > 0 && styles.divider]}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`How to do ${item.name}`} style={styles.open}
+                    <Touch accessibilityRole="button" accessibilityLabel={`How to do ${item.name}`} style={styles.open}
                       onPress={() => router.push({ pathname: '/exercise', params: { name: item.name } })}>
                       <ExercisePhoto name={item.name} />
                       <View style={{ flex: 1 }}>
@@ -106,7 +101,7 @@ export default function GenerateScreen() {
                           {item.sets} × {item.seconds ? duration(item.seconds) : `${item.reps} reps`}{item.kg ? `, ${weight.show(item.kg)}` : ''}
                         </T>
                       </View>
-                    </Pressable>
+                    </Touch>
                     <IconButton name="swap-horizontal" label={`Swap ${item.name}`} bg={colors.bg} disabled={!other} onPress={() => other && setEdit({ of: built, items: other })} />
                   </View>
                 );

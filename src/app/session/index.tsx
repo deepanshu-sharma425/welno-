@@ -7,10 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertPrompt } from '@/components/AlertPrompt';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { RatePrompt, soreOn } from '@/components/RateMuscle';
-import { Button, IconButton, T } from '@/components/ui';
+import { Button, IconButton, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { clock, describePart, useWeight } from '@/lib/format';
-import { press } from '@/lib/haptics';
+import { complete, remove } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { recordText, type SetRecord } from '@/lib/records';
 import { discardWorkout, elapsedMs, finishWorkout, get, setRest, toggleClock, useStore } from '@/lib/store';
@@ -71,7 +71,7 @@ export default function SessionScreen() {
           <T variant="title" color={colors.onPanel}>How hard was that?</T>
           {efforts.map(([value, label, detail]) => (
             <Pressable key={value} accessibilityRole="button" onPress={() => {
-              press();
+              complete();
               finish(value);
             }}
               style={({ pressed }) => [styles.effort, pressed && { opacity: 0.75 }]}>
@@ -97,6 +97,7 @@ export default function SessionScreen() {
             <Button title="Finish workout" onPress={() => setRating(true)} />
           ) : (
             <Button title="Discard workout" bg={colors.panelRaised} color={colors.onPanel} onPress={() => {
+              remove();
               setLeaving(true);
               goBack();
               discardWorkout();
@@ -157,13 +158,13 @@ function RecordBanner({ record, onDone }: { record: SetRecord & { name: string }
   }, [enter, onDone]);
   return (
     <Animated.View accessibilityLiveRegion="polite" style={{ opacity: enter, transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
-      <Pressable accessibilityRole="button" accessibilityHint="Closes this message" onPress={onDone} style={styles.record}>
+      <Touch accessibilityRole="button" accessibilityHint="Closes this message" onPress={onDone} style={styles.record}>
         <Ionicons name="trophy" size={30} color={colors.onFill} />
         <View style={{ flex: 1 }}>
           <T variant="heading" color={colors.onFill}>New record! You’re going great.</T>
           <T variant="small" color={colors.onFill}>{record.name}: {describePart(record.part, weight.show)}, {recordText[record.kind]}</T>
         </View>
-      </Pressable>
+      </Touch>
     </Animated.View>
   );
 }

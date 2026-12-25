@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
-import { Button, Card, IconButton, Screen, T } from '@/components/ui';
+import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { useFoodIndex } from '@/lib/foods';
 import { number } from '@/lib/format';
+import { remove, success } from '@/lib/haptics';
 import { GRAMS, macrosFor, meals, type Food, type FoodEntry, type Meal } from '@/lib/nutrition';
 import { deleteEntry, saveEntry, useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -54,7 +55,10 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
       <View style={styles.row}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="heading" style={{ flex: 1 }}>{entry ? 'Edit food' : `Add to ${meal.toLowerCase()}`}</T>
-        {entry && <IconButton name="trash-outline" label="Delete from log" onPress={() => leave(() => deleteEntry(day, entry.id))} />}
+        {entry && <IconButton name="trash-outline" label="Delete from log" onPress={() => {
+          remove();
+          leave(() => deleteEntry(day, entry.id));
+        }} />}
       </View>
       <T variant="title">{food.name}</T>
       <Card style={{ gap: space.lg, backgroundColor: colors.panel }}>
@@ -80,7 +84,7 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
         {options.map((p) => {
           const on = p.label === portion.label;
           return (
-            <Pressable key={p.label} accessibilityRole="button" accessibilityState={{ selected: on }}
+            <Touch key={p.label} accessibilityRole="button" accessibilityState={{ selected: on }}
               onPress={() => {
                 if (on) return;
                 // Switching between grams and a named portion keeps a sensible starting amount.
@@ -90,13 +94,16 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
               style={[styles.option, on && { backgroundColor: colors.ink }]}>
               <T variant="label" color={on ? colors.onInk : colors.ink} style={{ flex: 1 }}>{p.label === 'g' ? 'Grams' : p.label}</T>
               {p.label !== 'g' && <T variant="small" color={on ? colors.onInkMuted : colors.muted}>{number(p.grams, 1)} g</T>}
-            </Pressable>
+            </Touch>
           );
         })}
       </View>
       {!valid && amount !== '' && <T color={colors.error}>Enter an amount above zero, up to 5 kg.</T>}
       <Button title={entry ? 'Save' : 'Add food'} disabled={!valid}
-        onPress={() => leave(() => saveEntry(day, { id: entry?.id, meal: entry?.meal ?? meal, food, portion, count }))} />
+        onPress={() => {
+          success();
+          leave(() => saveEntry(day, { id: entry?.id, meal: entry?.meal ?? meal, food, portion, count }));
+        }} />
     </Screen>
   );
 }

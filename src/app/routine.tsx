@@ -7,6 +7,7 @@ import { Button, Card, IconButton, Screen, Stepper, T } from '@/components/ui';
 import { minutesFor, type RoutineItem } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { duration, useWeight } from '@/lib/format';
+import { remove, success } from '@/lib/haptics';
 import { deleteRoutine, saveDraft, set, useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
@@ -48,7 +49,10 @@ export default function RoutineScreen() {
               <ExercisePhoto name={i.name} />
               <T variant="label" style={{ flex: 1 }}>{i.name}</T>
               <IconButton name="trash-outline" label={`Remove ${i.name}`} bg={colors.bg}
-                onPress={() => set({ draft: { ...draft, items: draft.items.filter((x) => x.name !== i.name) } })} />
+                onPress={() => {
+                  remove();
+                  set({ draft: { ...draft, items: draft.items.filter((x) => x.name !== i.name) } });
+                }} />
             </View>
             <Stepper label="Sets" value={String(i.sets)} atMin={i.sets <= 1}
               onStep={(d) => update(i.name, { sets: Math.max(1, i.sets + d) })} />
@@ -68,11 +72,18 @@ export default function RoutineScreen() {
         <Button title="Add exercises" icon="add" bg={colors.surface} onPress={() => router.push('/exercises?to=routine')} />
         {saved && (
           <Button title={confirming ? 'Tap again to delete' : 'Delete routine'} bg={colors.sunken}
-            onPress={() => (confirming ? leave(() => deleteRoutine(draft.id)) : setConfirming(true))} />
+            onPress={() => {
+              remove();
+              if (confirming) leave(() => deleteRoutine(draft.id));
+              else setConfirming(true);
+            }} />
         )}
       </Screen>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
-        <Button title="Save routine" disabled={!draft.title.trim() || !draft.items.length} onPress={() => leave(saveDraft)} />
+        <Button title="Save routine" disabled={!draft.title.trim() || !draft.items.length} onPress={() => {
+          success();
+          leave(saveDraft);
+        }} />
       </View>
     </View>
   );

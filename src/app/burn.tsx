@@ -20,6 +20,7 @@ const signed = (n: number, text: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}
 export default function BurnScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
+  const weight = useWeight();
   const now = useNow(60_000);
   const { result, intake, resting, usual } = useBurn(now);
   const weights = useStore((s) => s.profile.weights);
@@ -58,7 +59,7 @@ export default function BurnScreen() {
         </>
       )}
       <T variant="small" color={colors.muted}>
-        A kilo of body weight holds about {number(KCAL_PER_KG)} kcal. In the first two weeks of a new diet much of what you lose is water, so the number reads high. It’s an
+        A {weight.unit === 'kg' ? 'kilo' : 'pound'} of body weight holds about {number(weight.per(KCAL_PER_KG))} kcal. In the first two weeks of a new diet much of what you lose is water, so the number reads high. It’s an
         estimate, not medical advice.
       </T>
     </Screen>
@@ -74,8 +75,8 @@ function Sum({ burn }: { burn: Burn }) {
   const moved = burn.slope * burn.days;
   const rows = [
     ['You ate', `${kcal(burn.eaten)} a day`, `Average of ${burn.foodDays} logged days`],
-    [moved <= 0 ? 'Your weight fell' : 'Your weight rose', weight.show(Math.abs(moved)), `Trend over ${burn.days} days`],
-    [body >= 0 ? 'Energy from your body' : 'Energy stored', `${signed(body, kcal(Math.abs(body)))} a day`, `${weight.show(Math.abs(moved))} × ${number(KCAL_PER_KG)} kcal per kg ÷ ${burn.days} days`],
+    [moved <= 0 ? 'Your weight fell' : 'Your weight rose', weight.fine(Math.abs(moved)), `Trend over ${burn.days} days`],
+    [body >= 0 ? 'Energy from your body' : 'Energy stored', `${signed(body, kcal(Math.abs(body)))} a day`, `${weight.fine(Math.abs(moved))} × ${number(weight.per(KCAL_PER_KG))} kcal per ${weight.unit} ÷ ${burn.days} days`],
   ];
   return (
     <Card style={{ paddingVertical: space.sm }}>

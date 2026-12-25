@@ -7,6 +7,7 @@ import { Dumbbell } from '@/components/Dumbbell';
 import { HeatBody } from '@/components/HeatBody';
 import { Rings } from '@/components/Rings';
 import { Button, T } from '@/components/ui';
+import { tap } from '@/lib/haptics';
 import type { Heat } from '@/lib/training';
 import { getTheme, space, ThemeContext, useTheme } from '@/theme';
 import { useStore } from '@/lib/store';
@@ -41,7 +42,11 @@ function Welcome() {
       <StatusBar style="light" />
       <T variant="heading" style={{ paddingHorizontal: space.xl }}>Fitness</T>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }} scrollEventThrottle={32}
-        onScroll={(e) => setPage(Math.max(0, Math.min(pages.length - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}>
+        onScroll={(e) => {
+          const next = Math.max(0, Math.min(pages.length - 1, Math.round(e.nativeEvent.contentOffset.x / width)));
+          if (next !== page) tap();
+          setPage(next);
+        }}>
         {pages.map(({ title, text }, i) => (
           <View key={title} style={[styles.page, { width }]}>
             <View style={styles.art}>

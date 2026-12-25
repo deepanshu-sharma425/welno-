@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 import { get } from './store';
 
 const { AndroidHaptics, ImpactFeedbackStyle: Impact, NotificationFeedbackType: Notice } = Haptics;
@@ -15,7 +15,9 @@ const effects = {
   tap: [AndroidHaptics.Clock_Tick, () => Haptics.selectionAsync()],
   press: [AndroidHaptics.Virtual_Key, () => Haptics.impactAsync(Impact.Soft)],
   bump: [AndroidHaptics.Context_Click, () => Haptics.impactAsync(Impact.Medium)],
+  remove: [AndroidHaptics.Long_Press, () => Haptics.impactAsync(Impact.Rigid)],
   success: [version >= 30 ? AndroidHaptics.Confirm : AndroidHaptics.Context_Click, () => Haptics.notificationAsync(Notice.Success)],
+  error: [version >= 30 ? AndroidHaptics.Reject : AndroidHaptics.Long_Press, () => Haptics.notificationAsync(Notice.Error)],
 } as const;
 type Effect = keyof typeof effects;
 
@@ -24,14 +26,15 @@ function play(effect: Effect) {
   (android ? Haptics.performAndroidHapticsAsync(onAndroid) : onApple()).catch(quiet);
 }
 
-const strength: Effect[] = ['tick', 'notch', 'tap', 'press', 'bump', 'success'];
+const strength: Effect[] = ['tick', 'notch', 'tap', 'press', 'bump', 'remove', 'success', 'error'];
 let waiting: Effect | null = null;
 /** One touch gives one effect. When a button and what it does both ask, only the strongest plays, a moment later. */
 function ask(effect: Effect) {
   if (!enabled()) return;
   if (waiting === null) {
     void Promise.resolve().then(() => {
-      if (waiting) play(waiting);
+      // Checked again, so the tap that turns haptics off is already silent.
+      if (waiting && enabled()) play(waiting);
       waiting = null;
     });
   }
@@ -53,8 +56,18 @@ export const tap = () => ask('tap');
 export const press = () => ask('press');
 /** Something was completed, such as a set. */
 export const success = () => ask('success');
+/** Something was deleted or undone. */
+export const remove = () => ask('remove');
+/** Something didn't work. */
+export const fail = () => ask('error');
+
+const pulses = (gap: number, ...effects: Effect[]) => effects.forEach((effect, i) => (i ? setTimeout(() => ask(effect), i * gap) : ask(effect)));
+/** The last set of an exercise, or a whole workout: a knock, then the usual success. */
+export const complete = () => pulses(150, 'bump', 'success');
 
 /** A new record: three pulses that build up. */
-export function celebrate() {
-  (['press', 'bump', 'success'] as const).forEach((effect, i) => setTimeout(() => ask(effect), i * 130));
-}
+export const celebrate = () => pulses(130, 'press', 'bump', 'success');
+/** A rest is over. Long enough to notice with the phone lying on a bench. */
+export const restOver = () => {
+  if (enabled()) Vibration.vibrate(400);
+};

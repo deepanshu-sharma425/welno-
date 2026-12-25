@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { useStore } from '@/lib/store';
+import { nameOf, useStore } from '@/lib/store';
 import { makeStyles, space, useTheme } from '@/theme';
 import { LogOut } from './LogOut';
 import { Button, Card, T } from './ui';
@@ -9,6 +9,7 @@ export function AccountCard() {
   const { colors } = useTheme();
   const styles = useStyles();
   const account = useStore((s) => s.account);
+  const name = useStore(nameOf);
 
   if (!account) return null;
   if (account.expired) {
@@ -25,13 +26,13 @@ export function AccountCard() {
     );
   }
 
-  const initials = account.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+  const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
   return (
     <Card style={{ gap: space.lg }}>
       <View style={styles.identity}>
         <View style={styles.avatar}><T variant="heading" color={colors.onFill}>{initials}</T></View>
         <View style={{ flex: 1 }}>
-          <T variant="heading" numberOfLines={1}>{account.name}</T>
+          <T variant="heading" numberOfLines={1}>{name}</T>
           <T color={colors.muted} numberOfLines={1}>{account.email}</T>
         </View>
       </View>

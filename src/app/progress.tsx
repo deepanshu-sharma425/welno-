@@ -106,12 +106,12 @@ export default function ProgressScreen() {
             </ScrollView>
             <Card style={{ gap: space.lg }}>
               {tops.length > 1 ? (
-                <Ruler key={lift} label={shortDate(top.at)} buttons={['Earlier workout', 'Later workout']} count={tops.length} every={5} value={tops.indexOf(top)} onChange={setLiftAt}
-                  format={(i) => `${weight.show(tops[i].kg)} × ${tops[i].reps}`} mark={(i) => day(tops[i].at)} />
+                <Ruler key={lift} label={`${shortDate(top.at)}, ${top.reps} ${top.reps === 1 ? 'rep' : 'reps'}`} buttons={['Earlier workout', 'Later workout']} count={tops.length} every={5} value={tops.indexOf(top)} onChange={setLiftAt}
+                  format={(i) => weight.show(tops[i].kg)} mark={(i) => day(tops[i].at)} />
               ) : (
                 <View>
-                  <T variant="small" color={colors.muted}>{shortDate(top.at)}</T>
-                  <T variant="title">{weight.show(top.kg)} × {top.reps}</T>
+                  <T variant="small" color={colors.muted}>{shortDate(top.at)}, {top.reps} {top.reps === 1 ? 'rep' : 'reps'}</T>
+                  <T variant="title">{weight.show(top.kg)}</T>
                 </View>
               )}
               <View style={{ gap: space.xs }}>

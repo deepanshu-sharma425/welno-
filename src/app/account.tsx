@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
 import { Button, IconButton, Screen, Segments, T } from '@/components/ui';
 import { logIn, logInWithGoogle, signUp } from '@/lib/account';
+import { fail } from '@/lib/haptics';
 import { get } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
@@ -29,11 +30,15 @@ export default function AccountScreen() {
   const joining = mode === 'Sign up';
   const close = () => (router.canGoBack() ? router.back() : router.replace(get().account ? '/profile' : '/welcome'));
 
+  const refuse = (problem: string) => {
+    fail();
+    setError(problem);
+  };
   const run = async (task: () => Promise<string | null>, stay = false) => {
     setBusy(true);
     setError('');
     const problem = await task();
-    if (problem) setError(problem);
+    if (problem) refuse(problem);
     // After a first login the router moves on by itself. Logging in again returns to where it started.
     else if (!stay && again) return close();
     if (problem) setBusy(false);
@@ -41,10 +46,10 @@ export default function AccountScreen() {
   const submit = () => {
     if (busy) return;
     const address = email.trim();
-    if (joining && !name.trim()) return setError('Enter your name.');
-    if (!/^\S+@\S+\.\S+$/.test(address)) return setError('Check the email address.');
-    if (joining && password.length < 8) return setError('Use at least 8 characters for the password.');
-    if (!password) return setError('Enter your password.');
+    if (joining && !name.trim()) return refuse('Enter your name.');
+    if (!/^\S+@\S+\.\S+$/.test(address)) return refuse('Check the email address.');
+    if (joining && password.length < 8) return refuse('Use at least 8 characters for the password.');
+    if (!password) return refuse('Enter your password.');
     void run(() => (joining ? signUp(name.trim(), address, password) : logIn(address, password)));
   };
 

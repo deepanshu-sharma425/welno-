@@ -57,6 +57,8 @@ export function Ruler({ label, count, every, value, format, mark, onChange, live
   useEffect(() => commit, [commit]);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // On the web, a dial that was just hidden or removed still reports once more, with no width and a position of 0.
+    if (!e.nativeEvent.layoutMeasurement.width) return;
     const index = Math.min(Math.max(Math.round(e.nativeEvent.contentOffset.x / GAP), 0), count - 1);
     clearTimeout(settle.current);
     settle.current = setTimeout(commit, 160);
@@ -101,7 +103,7 @@ export function Ruler({ label, count, every, value, format, mark, onChange, live
         {width > 0 && (
           <ScrollView
             ref={scroller} horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled
-            contentOffset={{ x: start * GAP, y: 0 }} onLayout={() => scroller.current?.scrollTo({ x: at.current * GAP, animated: false })}
+            contentOffset={{ x: start * GAP, y: 0 }} onLayout={() => scroller.current?.scrollTo({ x: saved.current * GAP, animated: false })}
             snapToInterval={GAP} decelerationRate="normal" scrollEventThrottle={16} onScroll={onScroll}
           >
             <View style={{ width: (count - 1) * GAP + width, height: 72 }}>

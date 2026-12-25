@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { IconName } from '@/data/routines';
-import { tap } from '@/lib/haptics';
+import { gear as allGear } from '@/data/staples';
+import { success, tap } from '@/lib/haptics';
 import { saveProfile, setLook, useStore } from '@/lib/store';
 import { trainingGoals, type Goal } from '@/lib/training';
 import { accents, makeStyles, modes, radius, space, useTheme, type Accent } from '@/theme';
-import { Segments, T } from './ui';
+import { Chip, Segments, T } from './ui';
 
 // Settings that appear both in first-time setup and on the Settings screen.
 
@@ -58,6 +59,43 @@ export function GymDaysPicker() {
         </Pressable>
       ))}
     </View>
+  );
+}
+
+const lengths = ['20', '30', '45', '60', '75'] as const;
+/** Minutes for a workout that the app builds. */
+export function LengthPicker() {
+  const minutes = useStore((s) => s.profile.minutes);
+  return <Segments options={lengths} value={lengths.find((l) => Number(l) === minutes) ?? null} onChange={(l) => saveProfile({ minutes: Number(l) })} />;
+}
+
+export function GearPicker() {
+  const { colors } = useTheme();
+  const gear = useStore((s) => s.profile.gear);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {allGear.map((g) => (
+          <Chip key={g} label={g} selected={gear.includes(g)} onPress={() => saveProfile({ gear: gear.includes(g) ? gear.filter((x) => x !== g) : [...gear, g] })} />
+        ))}
+      </View>
+      {gear.length === 0 && <T variant="small" color={colors.muted}>Nothing ticked, so it’s all bodyweight.</T>}
+    </>
+  );
+}
+
+export const onOff = ['On', 'Off'] as const;
+export function HapticsPicker() {
+  const { colors } = useTheme();
+  const on = useStore((s) => s.look.haptics);
+  return (
+    <>
+      <Segments options={onOff} value={onOff[on ? 0 : 1]} onChange={(v) => {
+        setLook({ haptics: v === 'On' });
+        success(); // Felt only when they were just turned on.
+      }} />
+      <T variant="small" color={colors.muted}>Small vibrations when you tap, finish a set, turn a dial or a rest ends.</T>
+    </>
   );
 }
 

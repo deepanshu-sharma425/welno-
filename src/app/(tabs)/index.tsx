@@ -7,11 +7,11 @@ import { Dashboard } from '@/components/Dashboard';
 import { StreakCard } from '@/components/StreakCard';
 import { FoodSummary } from '@/components/FoodSummary';
 import { StepsCard } from '@/components/StepsCard';
-import { Button, Card, IconButton, Screen, T } from '@/components/ui';
+import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { builtIn, findExercise, goals } from '@/data/routines';
 import { workoutGoal } from '@/lib/calories';
 import { number } from '@/lib/format';
-import { tap } from '@/lib/haptics';
+import { success, tap } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { useSteps } from '@/lib/steps';
 import { addWater, useStore, waterOn } from '@/lib/store';
@@ -96,9 +96,9 @@ export default function HomeScreen() {
       <StreakCard />
       {steps.status !== 'connected' && <StepsCard />}
 
-      <Pressable accessibilityRole="button" accessibilityLabel="Open food log" onPress={() => router.navigate({ pathname: '/food', params: { day: selected } })}>
+      <Touch accessibilityRole="button" accessibilityLabel="Open food log" onPress={() => router.navigate({ pathname: '/food', params: { day: selected } })}>
         <FoodSummary day={selected} />
-      </Pressable>
+      </Touch>
 
       {isToday && (
         <Card>
@@ -108,7 +108,10 @@ export default function HomeScreen() {
               <T variant="small" color={colors.muted}>{water} of {goals.water} glasses</T>
             </View>
             <IconButton name="remove" label="Remove a glass" bg={colors.bg} disabled={water === 0} onPress={() => addWater(-1)} />
-            <IconButton name="add" label="Add a glass" bg={colors.bg} disabled={water >= goals.water} onPress={() => addWater(1)} />
+            <IconButton name="add" label="Add a glass" bg={colors.bg} disabled={water >= goals.water} onPress={() => {
+              if (water + 1 >= goals.water) success();
+              addWater(1);
+            }} />
           </View>
           <View style={styles.glasses}>
             {Array.from({ length: goals.water }, (_, i) => (

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { Card, IconButton, T } from '@/components/ui';
+import { Card, IconButton, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { duration, number, useWeight } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
@@ -55,7 +55,7 @@ export default function RecordsScreen() {
           {highlights.length > 0 && (
             <Card style={{ paddingVertical: space.sm }}>
               {highlights.map((h, i) => (
-                <Pressable key={h.label} accessibilityRole={h.id ? 'button' : undefined} disabled={!h.id} onPress={() => h.id && open(h.id)}
+                <Touch key={h.label} accessibilityRole={h.id ? 'button' : undefined} disabled={!h.id} onPress={() => h.id && open(h.id)}
                   style={[styles.highlight, i > 0 && styles.divider]}>
                   <Ionicons name={h.icon} size={24} color={colors.ink} />
                   <View style={{ flex: 1 }}>
@@ -64,7 +64,7 @@ export default function RecordsScreen() {
                     <T variant="small" color={colors.muted} numberOfLines={1}>{h.detail}</T>
                   </View>
                   {h.id && <Ionicons name="chevron-forward" size={20} color={colors.muted} />}
-                </Pressable>
+                </Touch>
               ))}
             </Card>
           )}
@@ -82,7 +82,7 @@ function Row({ record: r, fresh }: { record: ExerciseRecord; fresh: boolean }) {
   const weight = useWeight();
   const value = r.type === 'time' ? duration(r.seconds) : r.type === 'reps' ? `${r.reps} reps` : `${weight.show(r.kg)} × ${r.reps}`;
   return (
-    <Pressable accessibilityRole="button" onPress={() => open(r.sessionId)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
+    <Touch accessibilityRole="button" onPress={() => open(r.sessionId)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
       <ExercisePhoto name={r.name} />
       <View style={{ flex: 1 }}>
         <T variant="small" color={colors.muted} numberOfLines={1}>{r.name}</T>
@@ -90,7 +90,7 @@ function Row({ record: r, fresh }: { record: ExerciseRecord; fresh: boolean }) {
         <T variant="small" color={colors.muted}>{date(r.at)}</T>
       </View>
       {fresh && <View style={styles.badge}><T variant="small" color={colors.onFill}>New</T></View>}
-    </Pressable>
+    </Touch>
   );
 }
 

@@ -9,6 +9,7 @@ import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { useFoodIndex } from '@/lib/foods';
 import { describePortion, number } from '@/lib/format';
+import { remove } from '@/lib/haptics';
 import { useMealLog } from '@/lib/log-meal';
 import { itemKcal, mealTotal, nameMeal, readMeal } from '@/lib/meals';
 import { mealAt, meals } from '@/lib/nutrition';
@@ -85,6 +86,7 @@ export default function MealsScreen() {
             <Card style={{ paddingVertical: space.sm }}>
               {saved.map((m, i) => (
                 <MealRow key={m.id} meal={m} divider={i > 0} onLog={() => log(m)} onDelete={() => {
+                  remove();
                   deleteMeal(m.id);
                   void sync();
                 }} />

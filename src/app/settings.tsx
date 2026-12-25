@@ -3,13 +3,12 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AboutYou } from '@/components/AboutYou';
 import { AlertPrompt } from '@/components/AlertPrompt';
-import { GoalPicker, GymDaysPicker, LookPicker } from '@/components/choices';
+import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LookPicker, onOff } from '@/components/choices';
 import { LogOut } from '@/components/LogOut';
 import { Button, Card, IconButton, Screen, Segments, Stepper, T } from '@/components/ui';
 import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
 import { sync } from '@/lib/api';
-import { tap } from '@/lib/haptics';
 import { restingKcal } from '@/lib/calories';
 import { useNow } from '@/lib/hooks';
 import { suggestFood } from '@/lib/nutrition';
@@ -17,7 +16,6 @@ import { useBurn } from '@/lib/use-burn';
 import { space, useTheme, type Series } from '@/theme';
 
 const chartColors = ['Colourful', 'One colour'] as const;
-const onOff = ['On', 'Off'] as const;
 const lettering = ['Dots everywhere', 'Titles only'] as const;
 
 export default function SettingsScreen() {
@@ -26,7 +24,6 @@ export default function SettingsScreen() {
   const units = useStore((s) => s.profile.units);
   const dots = useStore((s) => s.look.dots);
   const vivid = useStore((s) => s.look.vivid);
-  const haptics = useStore((s) => s.look.haptics);
   const alerts = useStore((s) => s.look.alerts);
   // Back up once on the way out rather than after every tap.
   useEffect(() => () => void sync(), []);
@@ -36,6 +33,7 @@ export default function SettingsScreen() {
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         <T variant="title">Settings</T>
       </View>
+      <Section title="Haptics"><HapticsPicker /></Section>
       <Section title="Appearance"><LookPicker /></Section>
       <Section title="Chart colours">
         <Segments options={chartColors} value={chartColors[vivid ? 0 : 1]} onChange={(v) => setLook({ vivid: v === chartColors[0] })} />
@@ -43,12 +41,6 @@ export default function SettingsScreen() {
       </Section>
       <Section title="Dot letters">
         <Segments options={lettering} value={lettering[dots ? 0 : 1]} onChange={(v) => setLook({ dots: v === lettering[0] })} />
-      </Section>
-      <Section title="Haptics">
-        <Segments options={onOff} value={onOff[haptics ? 0 : 1]} onChange={(v) => {
-          setLook({ haptics: v === 'On' });
-          tap();
-        }} />
       </Section>
       {Platform.OS !== 'web' && (
         <Section title="Rest alerts">
@@ -62,6 +54,8 @@ export default function SettingsScreen() {
         <GymDaysPicker />
         <T variant="small" color={colors.muted}>Your streak counts weeks that reach this. Changing it recounts past weeks.</T>
       </Section>
+      <Section title="Minutes a workout"><LengthPicker /></Section>
+      <Section title="Equipment"><GearPicker /></Section>
       <Section title="Units">
         <Segments options={['Metric', 'Imperial'] as const} value={units} onChange={(u) => saveProfile({ units: u })} />
       </Section>
@@ -109,7 +103,7 @@ function FoodGoals() {
         }} />
         <T variant="small" color={colors.muted}>
           {burn !== null ? `Suggestions start from the ${number(burn)} kcal a day your food and weight logs show you burn. Training is already in it, so don’t add workout calories on top.`
-            : profile.born === null ? 'Suggestions use your weight and goal. Add your birth year above for a closer one.'
+            : profile.born === null ? 'Suggestions use your weight and goal. Add your age above for a closer one.'
             : `Your body uses about ${number(Math.round(restingKcal(profile) / 10) * 10)} kcal a day at rest. Suggestions add your gym days and goal to that, so don’t add workout calories on top.`}
           {' '}They’re rough estimates, not medical advice.
         </T>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { alertAccess, allowAlerts, setRestAlert, type AlertAccess } from '@/lib/rest-alert';
 import { get, useStore } from '@/lib/store';
-import { T } from './ui';
+import { T, Touch } from './ui';
 
 const prompts: Record<Exclude<AlertAccess, 'on'>, string> = {
   off: 'Turn on alerts for when your phone is locked',
@@ -34,9 +34,9 @@ export function AlertPrompt({ color }: { color: string }) {
     if (active?.restUntil) setRestAlert(active.restUntil, active.upNext);
   };
   return (
-    <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}
+    <Touch accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}
       onPress={() => void ask().catch(() => {})}>
       <T variant="small" color={color} style={{ textDecorationLine: 'underline' }}>{prompts[access]}</T>
-    </Pressable>
+    </Touch>
   );
 }

@@ -7,9 +7,10 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo
 import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { AppState, useColorScheme, Vibration, View } from 'react-native';
+import { AppState, useColorScheme, View } from 'react-native';
 import { checkSession } from '@/lib/account';
 import { sync, syncNow } from '@/lib/api';
+import { restOver } from '@/lib/haptics';
 import { setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
 import { refreshSteps } from '@/lib/steps';
 import { get, setRest, useStore } from '@/lib/store';
@@ -33,7 +34,7 @@ function useRestTimer() {
     if (until === null) return;
     const id = setTimeout(() => {
       // Timers stop while the phone is locked, so this can run late. The notification has already gone off by then.
-      if (AppState.currentState === 'active' && Date.now() - until < 3000) Vibration.vibrate(400);
+      if (AppState.currentState === 'active' && Date.now() - until < 3000) restOver();
       setRest(null);
     }, Math.max(until - Date.now(), 0));
     return () => clearTimeout(id);

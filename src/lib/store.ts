@@ -53,9 +53,11 @@ type State = {
   /** Logged sets that are saved here but haven't reached the server. */
   setsWaiting: number;
   profile: {
+    /** What to call them, when it isn't the name on the account. */
+    name: string | null;
     kg: number;
     cm: number;
-    /** Birth year and sex are optional. They make the calorie numbers more accurate. */
+    /** Birth year, kept from the age they gave, and sex. Null when unknown; the calorie numbers are rougher then. */
     born: number | null;
     sex: Sex | null;
     /** The last weight set on each day, by day key. */
@@ -88,7 +90,7 @@ const initial: State = {
   sessions: [], routines: [], draft: null, active: null, notes: {}, water: { day: '', count: 0 },
   food: {}, customFoods: [], foodGoals: { kcal: 2000, protein: 100, carbs: 250, fat: 65 }, foodPending: [], customFoodsPending: false,
   savedMeals: starters, mealsPending: false, setsWaiting: 0,
-  profile: { kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
+  profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
   look: { mode: 'System', accent: 'Red', dots: true, haptics: true, vivid: true, alerts: true }, account: null, needsPull: false, pending: [], routinesPending: false,
 };
 const PREFIX = 'fitness.';
@@ -142,6 +144,7 @@ export function set(patch: Partial<State>) {
   listeners.forEach((fn) => fn());
 }
 export const get = () => state;
+export const nameOf = (s: State) => s.profile.name ?? s.account?.name ?? '';
 
 /** Re-renders only when the selected value changes. Select stored values; don't build new objects here. */
 export const useStore = <T,>(select: (s: State) => T): T =>

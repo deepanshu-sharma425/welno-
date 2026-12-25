@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { Chip, IconButton, T } from '@/components/ui';
+import { Chip, IconButton, T, Touch } from '@/components/ui';
 import { defaultTarget, exercises, type Exercise } from '@/data/routines';
 import { tap } from '@/lib/haptics';
 import { toggleExercise, useStore } from '@/lib/store';
@@ -76,7 +76,7 @@ const Row = memo(function Row({ exercise, added, logged, to }: { exercise: Exerc
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`How to do ${exercise.name}`} style={styles.open}
+      <Touch accessibilityRole="button" accessibilityLabel={`How to do ${exercise.name}`} style={styles.open}
         onPress={() => router.push({ pathname: '/exercise', params: { name: exercise.name, to } })}>
         <ExercisePhoto name={exercise.name} />
         <View style={{ flex: 1 }}>
@@ -85,7 +85,7 @@ const Row = memo(function Row({ exercise, added, logged, to }: { exercise: Exerc
             {logged ? 'Has logged sets' : `${exercise.primary.map((m) => muscleNames[m]).join(', ')}, ${exercise.equipment.toLowerCase()}`}
           </T>
         </View>
-      </Pressable>
+      </Touch>
       <Pressable accessibilityRole="button" accessibilityLabel={logged ? `${exercise.name}, has logged sets` : `${added ? 'Remove' : 'Add'} ${exercise.name}`}
         accessibilityState={{ selected: added }} disabled={logged} style={styles.tick}
         onPress={() => {

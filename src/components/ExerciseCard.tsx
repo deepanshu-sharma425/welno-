@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { syncSoon } from '@/lib/api';
 import { describePart, describeSet, duration, shortDate, useWeight } from '@/lib/format';
-import { celebrate, success, tap } from '@/lib/haptics';
+import { celebrate, complete, remove, success, tap } from '@/lib/haptics';
 import { nextStep, suggestPart } from '@/lib/progression';
 import { bestsIn, lastTime, recordsBySet, type SetRecord } from '@/lib/records';
 import { logDrop, logSet, removeExercise, undoSet, useStore } from '@/lib/store';
@@ -33,7 +33,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
   /** The full-weight values to return to after a drop. */
   const [dropFrom, setDropFrom] = useState<Part | null>(null);
   const timed = target.seconds > 0;
-  const complete = sets.length >= target.sets;
+  const allDone = sets.length >= target.sets;
   const secondStep = part.seconds >= 300 ? 60 : 15;
 
   const add = (parts: Part[]) => {
@@ -41,7 +41,8 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
     if (record) {
       celebrate();
       onRecord({ name, ...record });
-    } else success();
+    } else if (sets.length + 1 === target.sets) complete();
+    else success();
     syncSoon();
   };
   const log = () => {
@@ -75,7 +76,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
           tap();
           onToggle(name);
         }}>
-        <ExercisePhoto name={name} done={complete} />
+        <ExercisePhoto name={name} done={allDone} />
         <View style={{ flex: 1 }}>
           <T variant="label" color={colors.onPanel}>{name}</T>
           <T variant="small" color={colors.onPanelMuted}>{sets.length} of {target.sets} sets</T>
@@ -108,6 +109,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
                   {records[i] && <Ionicons name="trophy" size={20} color={colors.accent} accessibilityLabel="New record" />}
                   {i === sets.length - 1 && !dropFrom && (
                     <IconButton name="arrow-undo" label="Undo last set" bg={colors.panel} color={colors.onPanel} onPress={() => {
+                      remove();
                       undoSet(name);
                       syncSoon();
                     }} />

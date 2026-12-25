@@ -1,10 +1,10 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { categoryColor } from '@/components/rows';
-import { Button, Card, IconButton, Screen, T } from '@/components/ui';
+import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { builtIn, categoryFor, categoryIcon, minutesFor, toLog } from '@/data/routines';
 import { plannedKcal } from '@/lib/calories';
 import { duration, useWeight } from '@/lib/format';
@@ -62,7 +62,7 @@ export default function WorkoutDetailScreen() {
         )}
         <Card style={{ paddingVertical: space.sm }}>
           {routine.items.map((e, i) => (
-            <Pressable key={e.name} accessibilityRole="button" accessibilityLabel={`How to do ${e.name}`} style={[styles.exercise, i > 0 && styles.divider]}
+            <Touch key={e.name} accessibilityRole="button" accessibilityLabel={`How to do ${e.name}`} style={[styles.exercise, i > 0 && styles.divider]}
               onPress={() => router.push({ pathname: '/exercise', params: { name: e.name } })}>
               <ExercisePhoto name={e.name} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -72,7 +72,7 @@ export default function WorkoutDetailScreen() {
               </T>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-            </Pressable>
+            </Touch>
           ))}
         </Card>
       </Screen>
