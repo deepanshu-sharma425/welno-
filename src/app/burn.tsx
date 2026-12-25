@@ -38,7 +38,7 @@ export default function BurnScreen() {
         <>
           <Card style={{ gap: space.sm }}>
             <T variant="small" color={colors.muted}>You burn about</T>
-            <T variant="display">{number(Math.round(burn.kcal / 10) * 10)}<T color={colors.muted} style={{ letterSpacing: 0 }}> kcal a day</T></T>
+            <T variant="display">{number(Math.round(burn.kcal / 10) * 10)}<T color={colors.muted}> kcal a day</T></T>
             <T color={colors.muted}>Give or take {number(Math.round(burn.give / 10) * 10)}. That’s everything: resting, walking, training and digesting.</T>
           </Card>
           <Sum burn={burn} />

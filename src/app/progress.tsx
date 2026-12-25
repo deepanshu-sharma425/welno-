@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { bodyPaint, facing } from '@/components/BodyModel';
+import { bodyPaint, useBody } from '@/components/BodyModel';
 import { HeatLegend } from '@/components/HeatBody';
-import { PointModel, type Paint } from '@/components/PointModel';
+import { Model3D } from '@/components/Model3D';
 import { Ruler } from '@/components/Ruler';
 import { Card, Chip, IconButton, Screen, Segments, T } from '@/components/ui';
 import { findExercise } from '@/data/routines';
@@ -13,9 +13,9 @@ import { tap } from '@/lib/haptics';
 import { FULL_WEEK, liftedEver, topSets, weeksOfSets } from '@/lib/progress';
 import { useStore } from '@/lib/store';
 import { hottest, muscleNames, personalBests, type Heat, type Muscle } from '@/lib/training';
-import { barbell, loadBar, racks } from '@/models/barbell';
-import { body, bodyParts } from '@/models/body';
-import { LEVELS, nextTrophy, trophy } from '@/models/trophy';
+import { barbell, barbellPaint, loadBar, racks } from '@/models/barbell';
+import { bodyParts } from '@/models/body';
+import { nextTrophy, trophy, trophyPaint } from '@/models/trophy';
 import { makeStyles, space, useTheme } from '@/theme';
 
 const views = ['Muscles', 'Strength', 'Trophy'] as const;
@@ -54,17 +54,10 @@ export default function ProgressScreen() {
   const goal = nextTrophy(lifted);
 
   const heat = useMemo<Heat>(() => Object.fromEntries(Object.entries(week.sets).map(([m, n]) => [m, Math.min(n / FULL_WEEK, 1)])), [week]);
-  const model = useMemo(() => (view === 'Muscles' ? body() : view === 'Trophy' ? trophy() : barbell(loading, unit)), [view, loading, unit]);
-  const paint = useMemo<Paint>(() => {
-    if (view === 'Strength') return [{ color: '#D2D2D2' }, ...racks[unit].plates.map((p) => ({ color: p.color, glow: 1.15 }))];
-    if (view === 'Trophy') {
-      return Array.from({ length: LEVELS }, (_, i) => {
-        const full = Math.min(Math.max(goal.progress * LEVELS - i, 0), 1);
-        return full > 0 ? { color: colors.accent, glow: 0.5 + full * 0.85 } : { color: '#8C8C8C', glow: 0.55 };
-      });
-    }
-    return bodyPaint(heat, panelHeat, picked);
-  }, [view, unit, goal.progress, colors.accent, heat, panelHeat, picked]);
+  const body = useBody(picked, () => setBroken(true));
+  const model = useMemo(() => (view === 'Muscles' ? body.model : view === 'Trophy' ? trophy() : barbell(loading, unit)), [view, body.model, loading, unit]);
+  const paint = useMemo(() => (view === 'Strength' ? barbellPaint(unit) : view === 'Trophy' ? trophyPaint(goal.progress, colors.accent) : bodyPaint(heat, panelHeat, picked)),
+    [view, unit, goal.progress, colors.accent, heat, panelHeat, picked]);
   const label = view === 'Muscles' ? `3D body. Most trained: ${hottest(heat, 4).join(', ') || 'nothing yet'}`
     : view === 'Strength' ? `3D barbell loaded with ${number(loading.total, 2)} ${unit}` : `3D trophy, ${Math.floor(goal.progress * 100)}% full`;
 
@@ -77,8 +70,8 @@ export default function ProgressScreen() {
       <Segments options={views} value={view} onChange={setView} />
       {!broken && (
         <Card style={styles.panel}>
-          <PointModel model={model} paint={paint} size={Math.min(width - space.xl * 2, 380)} back={colors.panel} accent={colors.accent} label={label} draggable
-            tilt={view === 'Strength' ? 0.32 : 0.1} facing={view === 'Muscles' ? facing(picked) : null} onFail={() => setBroken(true)} />
+          <Model3D model={model} paint={paint} size={Math.min(width - space.xl * 2, 380)} back={colors.panel} accent={colors.accent} label={label} draggable
+            tilt={view === 'Strength' ? 0.32 : 0.1} {...(view === 'Muscles' && { facing: body.facing, focus: body.focus })} onFail={() => setBroken(true)} />
           {view === 'Muscles' && <View style={styles.legend}><HeatLegend dark low="No sets" high={`${FULL_WEEK}+ a week`} /></View>}
         </Card>
       )}

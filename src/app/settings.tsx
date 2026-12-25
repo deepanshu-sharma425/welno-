@@ -6,7 +6,7 @@ import { AlertPrompt } from '@/components/AlertPrompt';
 import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LookPicker, onOff } from '@/components/choices';
 import { ConnectGoogle } from '@/components/ConnectGoogle';
 import { LogOut } from '@/components/LogOut';
-import { Button, Card, IconButton, Screen, Segments, Stepper, T } from '@/components/ui';
+import { Button, Card, IconButton, PrivacyLink, Screen, Segments, Stepper, T } from '@/components/ui';
 import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
 import { sync } from '@/lib/api';
@@ -17,13 +17,11 @@ import { useBurn } from '@/lib/use-burn';
 import { space, useTheme, type Series } from '@/theme';
 
 const chartColors = ['Colourful', 'One colour'] as const;
-const lettering = ['Dots everywhere', 'Titles only'] as const;
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const email = useStore((s) => s.account?.email);
   const units = useStore((s) => s.profile.units);
-  const dots = useStore((s) => s.look.dots);
   const vivid = useStore((s) => s.look.vivid);
   const alerts = useStore((s) => s.look.alerts);
   // Back up once on the way out rather than after every tap.
@@ -39,9 +37,6 @@ export default function SettingsScreen() {
       <Section title="Chart colours">
         <Segments options={chartColors} value={chartColors[vivid ? 0 : 1]} onChange={(v) => setLook({ vivid: v === chartColors[0] })} />
         <ColorKey />
-      </Section>
-      <Section title="Dot letters">
-        <Segments options={lettering} value={lettering[dots ? 0 : 1]} onChange={(v) => setLook({ dots: v === lettering[0] })} />
       </Section>
       {Platform.OS !== 'web' && (
         <Section title="Rest alerts">
@@ -66,6 +61,7 @@ export default function SettingsScreen() {
         <T color={colors.muted}>{email}</T>
         <ConnectGoogle />
         <LogOut bg={colors.surface} />
+        <PrivacyLink />
       </Section>
     </Screen>
   );

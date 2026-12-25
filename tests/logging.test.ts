@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, test } from 'node:test';
-import { nextStep, suggestPart } from '../src/lib/progression.ts';
+import { nextStep, outcome, suggestPart } from '../src/lib/progression.ts';
 import { bestsOf, lastTime, maxHistory, recordsBySet, sessionRecords } from '../src/lib/records.ts';
 import { setsFrom, sqliteSetLog, webSetLog, type Database, type SetLog } from '../src/lib/set-log.ts';
 import type { ExerciseLog, Part, Session, SetEntry } from '../src/lib/training.ts';
@@ -34,6 +34,14 @@ test('every planned set at the full reps earns 2.5 kg', () => {
   assert.equal(nextStep(log([set(p(9, 40), p(8, 30)), set(p(10, 40)), set(p(10, 40))])), null, 'drops don’t make up for missed reps');
   assert.deepEqual(nextStep(log([set(p(10)), set(p(10)), set(p(10))])), { kind: 'reps', by: 1 });
   assert.deepEqual(nextStep(log([set(p(0, 0, 45)), set(p(0, 0, 45))], { sets: 2, reps: 0, seconds: 45 })), { kind: 'time', by: 15 });
+});
+
+test('says in words how an exercise went against its plan', () => {
+  assert.equal(outcome(log([set(p(10, 40)), set(p(11, 40)), set(p(10, 40))])), 'reached the target on every set');
+  assert.equal(outcome(log([set(p(10, 40)), set(p(9, 40)), set(p(8, 40))])), 'set 2 was 1 rep short, set 3 was 2 reps short');
+  assert.equal(outcome(log([set(p(10, 40))])), 'only 1 of 3 sets done');
+  assert.equal(outcome(log([set(p(0, 0, 40)), set(p(0, 0, 45))], { sets: 2, reps: 0, seconds: 45 })), 'set 1 was 5 seconds short');
+  assert.equal(outcome(log([])), 'skipped');
 });
 
 test('suggestions follow last time, set by set', () => {

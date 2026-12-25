@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { Chip, IconButton, T, Touch } from '@/components/ui';
 import { defaultTarget, exercises, type Exercise } from '@/data/routines';
+import { fonts } from '@/lib/fonts';
 import { tap } from '@/lib/haptics';
 import { toggleExercise, useStore } from '@/lib/store';
 import { muscleNames, type Muscle } from '@/lib/training';
@@ -98,14 +99,14 @@ const Row = memo(function Row({ exercise, added, logged, to }: { exercise: Exerc
   );
 });
 
-const useStyles = makeStyles(({ colors, fonts }) => ({
+const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.xl, marginTop: space.lg,
     paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.surface,
   },
-  input: { flex: 1, minWidth: 0, height: 52, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
+  input: { flex: 1, minWidth: 0, height: 52, ...fonts.regular, fontSize: 16, color: colors.ink },
   chips: { gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md },
   open: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: space.md },
   tick: { width: 52, height: '100%', alignItems: 'flex-end', justifyContent: 'center' },

@@ -4,19 +4,22 @@ import {
   type PressableProps, type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Link, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/data/routines';
+import { fonts } from '@/lib/fonts';
 import { press, tap } from '@/lib/haptics';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
-const useVariants = makeStyles(({ colors, fonts, dots }) => ({
-  display: { fontFamily: fonts.title, fontSize: 56, lineHeight: 62, letterSpacing: -2, color: colors.ink },
-  title: { fontFamily: fonts.title, fontSize: 32, lineHeight: 38, letterSpacing: -0.8, color: colors.ink },
-  heading: { fontFamily: fonts.semibold, fontSize: dots ? 20 : 18, lineHeight: 25, letterSpacing: dots ? -0.6 : 0, color: colors.ink },
-  // Dot letters are wider and lighter, so they are set a little larger and tighter.
-  label: { fontFamily: fonts.semibold, fontSize: dots ? 16.5 : 15, lineHeight: 21, letterSpacing: dots ? -0.7 : 0, color: colors.ink },
-  body: { fontFamily: fonts.regular, fontSize: dots ? 16.5 : 15, lineHeight: 23, letterSpacing: dots ? -0.7 : 0, color: colors.ink },
-  small: { fontFamily: fonts.regular, fontSize: dots ? 14.5 : 13, lineHeight: 18, letterSpacing: dots ? -0.7 : 0, color: colors.ink },
+const useVariants = makeStyles(({ colors }) => ({
+  // Big letters are set tighter, as Apple does.
+  display: { ...fonts.bold, fontSize: 56, lineHeight: 64, letterSpacing: -1.8, color: colors.ink },
+  title: { ...fonts.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.8, color: colors.ink },
+  heading: { ...fonts.semibold, fontSize: 19, lineHeight: 25, letterSpacing: -0.35, color: colors.ink },
+  label: { ...fonts.semibold, fontSize: 16, lineHeight: 21, letterSpacing: -0.25, color: colors.ink },
+  body: { ...fonts.regular, fontSize: 16, lineHeight: 23, letterSpacing: -0.2, color: colors.ink },
+  small: { ...fonts.regular, fontSize: 14, lineHeight: 19, letterSpacing: -0.1, color: colors.ink },
 }));
 
 type Variant = 'display' | 'title' | 'heading' | 'label' | 'body' | 'small';
@@ -55,6 +58,16 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+/** Google wants this within reach of anyone who can log in. */
+export function PrivacyLink() {
+  const { colors } = useTheme();
+  return (
+    <Link href="/privacy" asChild>
+      <T variant="small" color={colors.muted} style={{ alignSelf: 'center', textDecorationLine: 'underline', padding: space.sm }}>Privacy policy</T>
+    </Link>
+  );
+}
+
 export function IconTile({ name, bg, color }: {
   name: IconName; bg?: string; color?: string;
 }) {
@@ -75,6 +88,9 @@ export const Touch = ({ onPress, ...rest }: PressableProps) => (
   }} />
 );
 
+/** White clock and battery, for screens that are always dark. Only while the screen is in front, or lighter ones opened from it get them too. */
+export const LightStatusBar = () => (useIsFocused() ? <StatusBar style="light" /> : null);
+
 export function Button({ title, onPress, icon, disabled, bg, color: textColor, style }: {
   title: string; onPress: () => void; icon?: IconName; disabled?: boolean; bg?: string; color?: string;
   style?: StyleProp<ViewStyle>;
@@ -86,6 +102,7 @@ export function Button({ title, onPress, icon, disabled, bg, color: textColor, s
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title} // Without this, Android reads the icon's letter out too.
       disabled={disabled}
       onPress={() => {
         press();
@@ -126,7 +143,7 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
 export function Segments<V extends string>({ options, value, onChange, dark }: {
   options: readonly V[]; value: V | null; onChange: (v: V) => void; dark?: boolean;
 }) {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   return (
     <View style={[styles.segments, dark && { backgroundColor: colors.panel }]}>
@@ -144,7 +161,7 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
             style={[styles.segment, selected && { backgroundColor: dark ? colors.onPanel : colors.ink }]}
           >
             <T variant="small" numberOfLines={1} color={dark ? (selected ? colors.onFill : colors.onPanel) : selected ? colors.onInk : colors.ink}
-              style={{ fontFamily: fonts.semibold }}>
+              style={fonts.semibold}>
               {o}
             </T>
           </Pressable>

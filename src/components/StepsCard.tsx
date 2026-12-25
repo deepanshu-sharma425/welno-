@@ -8,7 +8,7 @@ const copy = {
   unsupported: ['Step counting works in the installed Android app. It isn’t available in Expo Go, on iPhone or on the web.', null],
   install: ['Your phone needs Health Connect, Android’s own health data service, to share steps.', 'Get Health Connect'],
   disconnected: ['Read your daily steps from Android’s Health Connect. Nothing is changed there.', 'Connect steps'],
-  blocked: ['Steps access is off. In Health Connect, open App permissions and allow Steps for Welno.', 'Open Health Connect'],
+  blocked: ['Steps access is off. In Health Connect, choose Welno and allow all.', 'Open Health Connect'],
   connected: ['Steps come from Health Connect.', null],
   error: ['Couldn’t read steps from Health Connect.', 'Try again'],
 } as const;

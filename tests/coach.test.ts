@@ -41,6 +41,13 @@ test('ticking everything off in seconds is not a good workout', () => {
   assert.match(r.improvements[0], /Slow down/);
 });
 
+test('a very poor workout still gets advice, and no praise for what went wrong', () => {
+  const r = assess(session({ exercises: [bench(1, 2)], effort: 1, seconds: 60 }), []);
+  assert.equal(r.verdict, 'Needs work');
+  assert.ok(r.improvements.length > 0);
+  assert.deepEqual(r.strengths.filter((t) => /reps were on target|enough sets|good length|effort level|completed/.test(t)), []);
+});
+
 test('training the same muscles a few hours later lowers the score and advises rest', () => {
   const before = session({ id: 'b', startedAt: now - 5 * HOUR });
   const r = assess(session(), [before]);

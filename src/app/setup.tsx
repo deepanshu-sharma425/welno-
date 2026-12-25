@@ -12,6 +12,7 @@ import { isMinor } from '@/lib/calories';
 import { number, useWeight } from '@/lib/format';
 import { generate, titleFor } from '@/lib/generate';
 import { complete, fail } from '@/lib/haptics';
+import { useBack } from '@/lib/hooks';
 import { bmi, suggestFood } from '@/lib/nutrition';
 import { get, nameOf, saveFoodGoals, saveProfile, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
@@ -71,6 +72,7 @@ export default function SetupScreen() {
     setProblem('');
     setStep(to);
   };
+  useBack(step > 0 ? () => go(step - 1) : null);
   const next = () => {
     if (missing) {
       fail();

@@ -2,16 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertPrompt } from '@/components/AlertPrompt';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { RatePrompt, soreOn } from '@/components/RateMuscle';
-import { Button, IconButton, T, Touch } from '@/components/ui';
+import { Button, IconButton, LightStatusBar, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { clock, describePart, useWeight } from '@/lib/format';
 import { complete, remove } from '@/lib/haptics';
-import { useNow } from '@/lib/hooks';
+import { useBack, useNow } from '@/lib/hooks';
 import { recordText, type SetRecord } from '@/lib/records';
 import { discardWorkout, elapsedMs, finishWorkout, get, setRest, toggleClock, useStore } from '@/lib/store';
 import { setCount } from '@/lib/training';
@@ -38,6 +37,7 @@ export default function SessionScreen() {
   const [record, setRecord] = useState<(SetRecord & { name: string }) | null>(null);
   const hideRecord = useCallback(() => setRecord(null), []);
   const toggle = useCallback((name: string) => setOpen((o) => (o === name ? '' : name)), []);
+  useBack(rating ? () => setRating(false) : null);
 
   if (!active) return leaving ? <View style={styles.root} /> : <Redirect href="/workouts" />;
   const sets = setCount(active.exercises);
@@ -53,7 +53,7 @@ export default function SessionScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.md }]}>
-      <StatusBar style="light" />
+      <LightStatusBar />
       <View style={styles.header}>
         <IconButton name={rating ? 'arrow-back' : 'chevron-down'} label={rating ? 'Back to exercises' : 'Minimise workout'}
           bg={colors.panelRaised} color={colors.onPanel} onPress={() => (rating ? setRating(false) : goBack())} />
@@ -140,7 +140,7 @@ function RestTimer() {
         <Button title="+30 sec" bg={colors.mid} color={colors.onFill} style={styles.restAction} onPress={() => setRest(until + 30_000)} />
         <Button title="Skip" bg={colors.mid} color={colors.onFill} style={styles.restAction} onPress={() => setRest(null)} />
       </View>
-      <AlertPrompt color={colors.onFill} />
+      <View style={{ paddingRight: space.xl }}><AlertPrompt color={colors.onFill} /></View>
     </View>
   );
 }

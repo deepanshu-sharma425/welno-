@@ -1,7 +1,8 @@
+import * as Linking from 'expo-linking';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { pull, sync } from './api';
-import { authClient } from './auth-client';
+import { authClient, keepLogin, sessionHeaders } from './auth-client';
 import { clearAccountData, get, set, unsent, type Account } from './store';
 
 type AuthError = { code?: string; message?: string; status?: number } | null | undefined;
@@ -21,10 +22,18 @@ function explain(error: AuthError) {
 }
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const web = Platform.OS === 'web';
 
 let opening = false;
+let uncover: ReturnType<typeof setTimeout> | undefined;
 const watchers = new Set<() => void>();
 function setOpening(now: boolean) {
+  clearTimeout(uncover);
+  // On a phone the next screen slides in. Stay in front until it's there, or the welcome page shows for a moment.
+  if (!now && !web) uncover = setTimeout(() => tell(false), 600);
+  else tell(now);
+}
+function tell(now: boolean) {
   opening = now;
   watchers.forEach((fn) => fn());
 }
@@ -54,9 +63,10 @@ async function adopt({ id, name, email }: Account) {
   void sync();
 }
 
-/** Matches the app to the server's idea of who is logged in. Changes nothing when offline. */
-export async function checkSession() {
+/** Matches the app to the server's idea of who is logged in. Changes nothing when offline. Give it the link when one came back from Google. */
+export async function checkSession(link?: string | null) {
   try {
+    if (link && !web) await keepLogin(link);
     const { data, error } = await authClient.getSession();
     if (error) return;
     const { account } = get();
@@ -87,25 +97,39 @@ async function finish(request: () => Promise<{ data: { user: Account } | null; e
   }
 }
 
-const web = Platform.OS === 'web';
 const LEFT = 'fitness.left-for-google';
+/** Google gives up on a login after about this long. */
+const LONGEST = 10 * 60_000;
+/** The link Google came back with, if this launch is the end of a login. */
 function cameBack() {
-  if (!web || typeof window === 'undefined') return false;
-  const left = sessionStorage.getItem(LEFT) !== null;
-  sessionStorage.removeItem(LEFT);
-  return left && window.location.pathname === '/'; // Problems come back to /account instead.
+  if (typeof window === 'undefined') return null;
+  const storage = web ? sessionStorage : localStorage;
+  const left = Number(storage.getItem(LEFT));
+  storage.removeItem(LEFT);
+  // Only trust a login this app asked for. Any other page could make a link like this one.
+  if (Date.now() - left > LONGEST) return null;
+  if (web) return window.location.pathname === '/' ? window.location.href : null; // Problems come back to /account instead.
+  // Phones short of memory close the app while Google is open, so the way back starts it again.
+  const link = Linking.getLinkingURL();
+  return link?.includes('cookie=') ? link : null;
 }
-/** Google has just sent the browser back, so a login is on its way. */
+/** Google has just sent the person back, so a login is on its way. */
 export const backFromGoogle = cameBack();
 
+const unfinished = 'Google login didn’t finish. Try again. If you signed up with a password, log in with that.';
 export async function logInWithGoogle() {
   try {
-    if (web) sessionStorage.setItem(LEFT, '1');
+    (web ? sessionStorage : localStorage).setItem(LEFT, String(Date.now()));
     const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/', errorCallbackURL: '/account?failed=google' });
     if (error) return explain(error);
     if (web) return null; // The page is on its way to Google.
+    // The browser has closed. There's only a login cookie if it worked, and then the rest is a download.
+    localStorage.removeItem(LEFT);
+    if (!(await sessionHeaders()).Cookie?.includes('session_token')) return unfinished;
+    setOpening(true);
     await checkSession();
-    return get().account && !get().account?.expired ? null : 'Google login didn’t finish. Try again. If you signed up with a password, log in with that.';
+    setOpening(false);
+    return get().account && !get().account?.expired ? null : unfinished;
   } catch {
     return explain(null);
   }

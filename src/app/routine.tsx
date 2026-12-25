@@ -6,6 +6,7 @@ import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { Button, Card, IconButton, Screen, Stepper, T } from '@/components/ui';
 import { minutesFor, type RoutineItem } from '@/data/routines';
 import { sync } from '@/lib/api';
+import { fonts } from '@/lib/fonts';
 import { duration, useWeight } from '@/lib/format';
 import { remove, success } from '@/lib/haptics';
 import { deleteRoutine, saveDraft, set, useStore } from '@/lib/store';
@@ -89,11 +90,11 @@ export default function RoutineScreen() {
   );
 }
 
-const useStyles = makeStyles(({ colors, fonts }) => ({
+const useStyles = makeStyles(({ colors }) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   input: {
     height: 60, borderRadius: radius.md, backgroundColor: colors.surface, paddingHorizontal: space.lg,
-    fontFamily: fonts.semibold, fontSize: 18, color: colors.ink,
+    ...fonts.semibold, fontSize: 18, color: colors.ink,
   },
   footer: { paddingHorizontal: space.xl, paddingTop: space.md, backgroundColor: colors.bg },
 }));

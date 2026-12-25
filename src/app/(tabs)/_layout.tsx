@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import type { IconName } from '@/data/routines';
+import { fonts } from '@/lib/fonts';
 import { tap } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
@@ -15,7 +16,7 @@ const tabs: { name: string; title: string; active: IconName; idle: IconName }[] 
 ];
 
 export default function TabLayout() {
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   return (
     <Tabs
@@ -26,7 +27,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.muted,
         // Six labels have to fit on phones only 320 wide.
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: Math.min(11, width / 36), letterSpacing: -0.4, marginHorizontal: 0 },
+        tabBarLabelStyle: { ...fonts.semibold, fontSize: Math.min(11, width / 34), letterSpacing: -0.1, marginHorizontal: 0 },
         tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, elevation: 0 },

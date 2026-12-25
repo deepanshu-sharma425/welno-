@@ -49,7 +49,7 @@ const vivid = {
 };
 export type Series = keyof typeof vivid.light;
 
-export type Look = { mode: Mode; accent: Accent; /** Dot-matrix letters everywhere, or only for titles and big numbers. */ dots: boolean; haptics: boolean; /** A separate colour for each measure, or the accent and greys. */ vivid: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean };
+export type Look = { mode: Mode; accent: Accent; haptics: boolean; /** A separate colour for each measure, or the accent and greys. */ vivid: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean };
 
 /** Rested to hardest worked, in 32 steps so tiny changes don't redraw. The far end moves away from the background so it always stands out. */
 function heatRamp(accent: string, onDark: boolean, rested: string) {
@@ -62,20 +62,17 @@ function heatRamp(accent: string, onDark: boolean, rested: string) {
   return (value: number) => steps[Math.round(Math.min(Math.max(value, 0), 1) * 32)];
 }
 
-function build(isDark: boolean, accentName: Accent, dots: boolean, many: boolean) {
+function build(isDark: boolean, accentName: Accent, many: boolean) {
   const accent = accents[accentName];
   const colors: Colors = { ...(isDark ? dark : light), ...shared, accent };
   const plain: Record<Series, string> = {
     kcal: accent, minutes: shared.light, steps: shared.mid, protein: accent, carbs: shared.light, fat: shared.mid,
   };
   return {
-    isDark, dots, colors, vivid: many,
+    isDark, colors, vivid: many,
     /** Chart colours for normal surfaces, and for panels that are always dark. */
     data: many ? vivid[isDark ? 'dark' : 'light'] : plain,
     panelData: many ? vivid.dark : plain,
-    fonts: dots
-      ? { regular: 'Doto_800ExtraBold', semibold: 'Doto_900Black', title: 'Doto_900Black' }
-      : { regular: 'SpaceGrotesk_400Regular', semibold: 'SpaceGrotesk_600SemiBold', title: 'Doto_900Black' },
     /** Body map colour for 0 (rested) to 1 (hardest), for normal surfaces and for panels that are always dark. */
     heat: heatRamp(accent, isDark, isDark ? '#3A3A3A' : '#DADADA'),
     panelHeat: heatRamp(accent, true, '#7A7A7A'),
@@ -84,14 +81,14 @@ function build(isDark: boolean, accentName: Accent, dots: boolean, many: boolean
 export type Theme = ReturnType<typeof build>;
 
 const built = new Map<string, Theme>();
-export function getTheme({ mode, accent, dots, vivid: many }: Look, systemDark: boolean): Theme {
+export function getTheme({ mode, accent, vivid: many }: Look, systemDark: boolean): Theme {
   const isDark = mode === 'System' ? systemDark : mode === 'Dark';
-  const key = `${isDark}${accent}${dots}${many}`;
-  if (!built.has(key)) built.set(key, build(isDark, accent, dots, many));
+  const key = `${isDark}${accent}${many}`;
+  if (!built.has(key)) built.set(key, build(isDark, accent, many));
   return built.get(key)!;
 }
 
-export const ThemeContext = createContext<Theme>(build(false, 'Red', true, true));
+export const ThemeContext = createContext<Theme>(build(false, 'Red', true));
 export const useTheme = () => use(ThemeContext);
 
 type Styles<K extends string> = Record<K, ViewStyle | TextStyle | ImageStyle>;

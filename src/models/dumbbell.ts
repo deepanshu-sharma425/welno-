@@ -1,41 +1,45 @@
-import { Cloud, repeatable, type Model } from './cloud.ts';
+import { circle, dotted, hexagon, Shape, type Model } from './mesh.ts';
 
-/** A dumbbell with its bar along x. It is see-through, so its points don't say which way they face. */
+/** Part 0 is steel, 1 the heads, 2 the letter on them and 3 the ring around it. */
+export const dumbbellPaint = (accent: string) => [{ color: '#E6E8EA' }, { color: '#4A4D53' }, { color: accent }, { color: '#FFFFFF' }];
+
+/** A hex dumbbell with its bar along x and the app's icon on both ends. */
 function build(): Model {
-  const cloud = new Cloud();
-  const random = repeatable();
-  // Half of the outline as [distance along the bar, radius]; it is spun around the bar and mirrored.
-  const outline: [number, number][] = [
-    [0, 0.13], [0.36, 0.15], [0.5, 0.12], [0.52, 0.5], [0.56, 0.58], [0.68, 0.58], [0.72, 0.52], [0.74, 0.44],
-    [0.76, 0.5], [0.8, 0.56], [0.92, 0.56], [0.96, 0.5], [0.98, 0.38], [1.0, 0.42], [1.04, 0.46], [1.14, 0.46], [1.19, 0.4], [1.2, 0.16], [1.18, 0],
-  ];
-  const areas = outline.slice(1).map(([x, r], i) => {
-    const [x0, r0] = outline[i];
-    return Math.hypot(x - x0, r - r0) * ((r + r0) / 2 + 0.03);
-  });
-  const area = areas.reduce((a, b) => a + b, 0);
-  const rims = [[0.52, 0.55], [0.7, 0.57], [0.78, 0.54], [0.94, 0.54], [1.02, 0.45], [1.17, 0.43], [1.19, 0.2]];
+  const shape = new Shape();
+  const round = circle(36);
 
-  while (!cloud.full) {
-    let x: number, r: number, bright: number;
-    if (random() < 0.24) {
-      // Edges catch the light.
-      [x, r] = rims[Math.floor(random() * rims.length)];
-      bright = 0.65 + random() * 0.35;
-    } else {
-      let left = random() * area;
-      let k = 0;
-      while (k < areas.length - 1 && left > areas[k]) left -= areas[k++];
-      const t = random();
-      x = outline[k][0] + (outline[k + 1][0] - outline[k][0]) * t;
-      r = outline[k][1] + (outline[k + 1][1] - outline[k][1]) * t;
-      bright = 0.15 + random() ** 3 * 0.75;
+  // The handle: thicker in the middle, with a grip.
+  shape.turn([[-0.46, 0.108], [-0.4, 0.108]], round);
+  shape.finish = 'grip';
+  shape.turn(Array.from({ length: 13 }, (_, i): [number, number, number] => {
+    const x = (i / 12 - 0.5) * 0.8;
+    return [x, 0.112 + 0.016 * Math.cos((x / 0.4) * (Math.PI / 2)), 0.05];
+  }), round);
+  shape.finish = 'metal';
+  shape.turn([[0.4, 0.108], [0.46, 0.108]], round);
+
+  for (const mirror of [false, true]) {
+    shape.mirror = mirror;
+    shape.part = 0;
+    shape.turn([[0.4, 0.114, 0, 0.6], [0.42, 0.15, 0.008], [0.46, 0.165, 0.01], [0.5, 0.17, 0.006, 0.5], [0.53, 0.17, 0, 0.3]], round);
+    shape.part = 1;
+    shape.finish = 'rubber';
+    shape.turn([[0.5, 0, 0, 0.3], [0.5, 0.24, 0.02, 0.5], [0.515, 0.27, 0.02], [0.515, 0.44, 0.03], [0.6, 0.555, 0.05], [1.09, 0.555, 0.05], [1.18, 0.46, 0.03], [1.18, 0.405, 0.012], [1.165, 0.39, 0.01, 0.7], [1.165, 0]], hexagon());
+    shape.finish = 'metal';
+    shape.part = 0;
+    shape.turn([[1.16, 0.362, 0, 0.6], [1.186, 0.356, 0.006], [1.186, 0.33, 0.006], [1.16, 0.324, 0, 0.6]], round);
+    shape.finish = 'paint';
+    shape.part = 2;
+    // Seen from outside, right and left swap on the far end.
+    for (const [x, y] of dotted('W')) shape.dot(1.165, y * 0.073 + 0.01, x * (mirror ? 0.073 : -0.073), 1, 0, 0, 0.031, 0.011);
+    shape.part = 3;
+    for (let i = 0; i < 26; i++) {
+      const a = ((i + 0.5) / 26) * Math.PI * 2;
+      shape.dot(1.165, Math.sin(a) * 0.29, Math.cos(a) * 0.29, 1, 0, 0, 0.0125, 0.006);
     }
-    const angle = random() * Math.PI * 2;
-    const side = random() < 0.5 ? -1 : 1;
-    cloud.add(x * side, r * Math.cos(angle), r * Math.sin(angle), bright);
+    shape.finish = 'metal';
   }
-  return { key: 'dumbbell', points: cloud.points, lean: true };
+  return shape.done('dumbbell', true);
 }
 
 let made: Model | undefined;

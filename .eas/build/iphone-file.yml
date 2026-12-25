@@ -15,10 +15,10 @@ build:
         name: Build the app without signing
         working_directory: ./ios
         command: |
-          set -eo pipefail
-          xcodebuild build -workspace Welno.xcworkspace -scheme Welno -configuration Release \
+          set -e
+          xcodebuild build -quiet -workspace Welno.xcworkspace -scheme Welno -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO | xcpretty
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO
     - run:
         name: Pack the .ipa
         working_directory: ./ios

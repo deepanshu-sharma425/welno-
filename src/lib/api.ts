@@ -6,6 +6,8 @@ import type { SetRow } from './set-log';
 import { setLog } from './set-store';
 import type { Routine } from '@/data/routines';
 import { sessionHeaders } from './auth-client';
+import { describeNext, describeSet, duration, weightIn, type Weight } from './format';
+import { outcome } from './progression';
 import { countKcal, get, needsCount, resumeFrom, set, unsent, type CoachNote, type Profile } from './store';
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -142,16 +144,15 @@ function mergeFood({ days, foods, meals }: Eaten) {
   });
 }
 
-const describe = (exercises: ExerciseLog[]) =>
-  exercises.map((e) => ({
+const describe = (exercises: ExerciseLog[], w: Weight) =>
+  exercises.slice(0, 20).map((e) => ({
     name: e.name,
-    target: e.target.seconds ? `${e.target.sets} x ${e.target.seconds}s` : `${e.target.sets} x ${e.target.reps}`,
-    done: e.sets.map((s) =>
-      s.parts.map((p) => (p.seconds ? `${p.seconds}s` : `${p.reps} reps${p.kg ? ` @ ${p.kg}kg` : ''}`)).join(' then dropped to ')),
+    target: e.target.seconds ? `${e.target.sets} sets of ${duration(e.target.seconds)}` : `${e.target.sets} sets of ${e.target.reps} reps`,
+    done: e.sets.map((s) => describeSet(s, w.show)),
   }));
-const digest = (s: Session) => ({
-  minutes: Math.round(s.seconds / 60), effortOutOf10: s.effort, sets: setCount(s.exercises), volumeKg: volumeKg(s.exercises),
-  averageKg: Math.round(averageKg(s.exercises)), exercises: describe(s.exercises.slice(0, 20)),
+const digest = (s: Session, w: Weight) => ({
+  minutes: Math.round(s.seconds / 60), effortOutOf10: s.effort, sets: setCount(s.exercises),
+  totalLifted: w.show(volumeKg(s.exercises)), averageWeight: w.show(averageKg(s.exercises)), exercises: describe(s.exercises, w),
 });
 
 const inFlight = new Map<string, Promise<void>>();
@@ -162,11 +163,19 @@ export function fetchNote(s: Session, a: Assessment): Promise<void> {
   const running = inFlight.get(s.id);
   if (running) return running;
   const previous = previousOf(s, get().sessions);
+  const w = weightIn(get().profile.units);
+  const now = digest(s, w);
   const request = call<CoachNote>('/api/coach', {
       workout: {
-        title: s.title, goal: a.goal, category: s.category, plannedMinutes: s.plannedMinutes, ...digest(s),
-        verdict: a.verdict, score: a.score, mainIssues: a.improvements, previousSession: previous ? digest(previous) : null,
-        weightUnit: get().profile.units === 'Metric' ? 'kg' : 'lb (convert the kg values)',
+        title: s.title, goal: a.goal, category: s.category, plannedMinutes: s.plannedMinutes, ...now,
+        // What the app itself concluded. A small language model gets these wrong when it has to work them out.
+        exercises: now.exercises.map((e, i) => {
+          const log = s.exercises[i];
+          const kg = Math.max(0, ...log.sets.map((x) => x.parts[0].kg));
+          const same = kg ? `Stay at ${w.show(kg)}` : log.target.kg ? 'Use your usual weight' : 'Same again';
+          return { ...e, result: outcome(log), nextTime: `${e.target}. ${describeNext(log, w) ?? same}.` };
+        }),
+        verdict: a.verdict, score: a.score, mainIssues: a.improvements, previousSession: previous ? digest(previous, w) : null,
       },
   })
     .then((note) => set({ notes: { ...get().notes, [s.id]: note } }))

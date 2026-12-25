@@ -62,7 +62,7 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
       </View>
       <T variant="title">{food.name}</T>
       <Card style={{ gap: space.lg, backgroundColor: colors.panel }}>
-        <T variant="display" color={colors.onPanel}>{number(Math.round(macros.kcal))}<T color={colors.onPanelMuted} style={{ letterSpacing: 0 }}> kcal</T></T>
+        <T variant="display" color={colors.onPanel}>{number(Math.round(macros.kcal))}<T color={colors.onPanelMuted}> kcal</T></T>
         <View style={styles.row}>
           {([['Protein', macros.protein, panelData.protein], ['Carbs', macros.carbs, panelData.carbs], ['Fat', macros.fat, panelData.fat]] as const).map(([label, value, color]) => (
             <View key={label} style={{ flex: 1 }}>

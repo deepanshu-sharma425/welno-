@@ -1,9 +1,9 @@
-import { dumbbell } from '@/models/dumbbell';
-import { PointModel, type Paint } from './PointModel';
-
-const white: Paint = [{ color: '#FFFFFF' }];
+import { useMemo } from 'react';
+import { dumbbell, dumbbellPaint } from '@/models/dumbbell';
+import { Model3D } from './Model3D';
 
 /** A turning 3D dumbbell. `back` must be dark and match what is behind it. */
-export const Dumbbell = (props: { size: number; back: string; accent: string; draggable?: boolean; paused?: boolean }) => (
-  <PointModel {...props} model={dumbbell()} paint={white} label="A turning dumbbell" />
-);
+export function Dumbbell(props: { size: number; back: string; accent: string; draggable?: boolean; paused?: boolean }) {
+  const paint = useMemo(() => dumbbellPaint(props.accent), [props.accent]);
+  return <Model3D {...props} model={dumbbell()} paint={paint} label="A turning dumbbell" />;
+}

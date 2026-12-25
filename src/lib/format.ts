@@ -1,11 +1,14 @@
-import { useStore } from './store';
-import type { Part, SetEntry } from './training';
+import { nextStep } from './progression';
+import { useStore, type Profile } from './store';
+import type { ExerciseLog, Part, SetEntry } from './training';
 
 const LB = 2.20462;
 export const number = (n: number, digits = 0) => n.toLocaleString('en', { maximumFractionDigits: digits });
 
-export function useWeight() {
-  const metric = useStore((s) => s.profile.units) === 'Metric';
+export const useWeight = () => weightIn(useStore((s) => s.profile.units));
+export type Weight = ReturnType<typeof weightIn>;
+export function weightIn(units: Profile['units']) {
+  const metric = units === 'Metric';
   const unit = metric ? 'kg' : 'lb';
   return {
     unit,
@@ -28,6 +31,13 @@ export const clock = (ms: number) => {
 export const describePart = (p: Part, weight: (kg: number) => string) =>
   (p.seconds ? duration(p.seconds) : p.kg ? `${p.reps} × ${weight(p.kg)}` : `${p.reps} reps`);
 export const describeSet = (s: SetEntry, weight: (kg: number) => string) => s.parts.map((p) => describePart(p, weight)).join(', then ');
+/** What to change next time. Null when the target wasn't reached, so the same numbers are worth repeating. */
+export function describeNext(e: ExerciseLog, w: Weight): string | null {
+  const step = nextStep(e);
+  if (!step) return null;
+  if (step.kind === 'weight') return `Go up to ${w.show(w.step(Math.max(...e.sets.map((s) => s.parts[0].kg)), 1))}`;
+  return step.kind === 'reps' ? `Add ${step.by} rep a set` : `Hold ${step.by} seconds longer`;
+}
 export const shortDate = (at: number) => new Date(at).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
 export const hours = (h: number) => (h < 1 ? 'under 1 h' : `${Math.round(h)} h`);
 /** "150 g", or "2 × cup (316 g)" for named portions. */

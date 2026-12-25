@@ -56,7 +56,7 @@ export default function StatsScreen() {
                 {days[selected].toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}
               </T>
               <T variant="display">
-                {number(values[selected])}<T color={colors.muted} style={{ letterSpacing: 0 }}> {unit}</T>
+                {number(values[selected])}<T color={colors.muted}> {unit}</T>
               </T>
             </View>
             <BarChart color={data[series[metric]]} selected={selected} onSelect={setSelected} bars={days.map((d, i) => ({

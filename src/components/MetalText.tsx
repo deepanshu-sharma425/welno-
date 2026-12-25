@@ -1,11 +1,10 @@
 import { useId } from 'react';
 import Svg, { Defs, LinearGradient, Stop, Text } from 'react-native-svg';
 import { View } from 'react-native';
-import { useTheme } from '@/theme';
+import { fonts } from '@/lib/fonts';
 
 /** A large centred title that fades like brushed metal. Only for dark panels. */
 export function MetalText({ children, size = 52 }: { children: string; size?: number }) {
-  const { fonts } = useTheme();
   const id = useId().replace(/[^\w]/g, '');
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={children} style={{ alignSelf: 'stretch' }}>
@@ -18,7 +17,7 @@ export function MetalText({ children, size = 52 }: { children: string; size?: nu
             <Stop offset="1" stopColor="#6E6E6E" />
           </LinearGradient>
         </Defs>
-        <Text x="50%" y={size * 0.92} textAnchor="middle" fontFamily={fonts.title} fontSize={size} letterSpacing={-1} fill={`url(#${id})`}>{children}</Text>
+        <Text x="50%" y={size * 0.92} textAnchor="middle" {...fonts.bold} fontSize={size} letterSpacing={-1.5} fill={`url(#${id})`}>{children}</Text>
       </Svg>
     </View>
   );

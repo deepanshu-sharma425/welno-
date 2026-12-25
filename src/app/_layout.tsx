@@ -1,16 +1,15 @@
-import { Doto_800ExtraBold } from '@expo-google-fonts/doto/800ExtraBold';
-import { Doto_900Black } from '@expo-google-fonts/doto/900Black';
-import { SpaceGrotesk_400Regular } from '@expo-google-fonts/space-grotesk/400Regular';
-import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { AppState, useColorScheme, View } from 'react-native';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AppState, Platform, useColorScheme, View } from 'react-native';
+import About from './about';
+import Privacy from './privacy';
 import { Opening } from '@/components/Opening';
 import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
 import { sync, syncNow } from '@/lib/api';
+import { toLoad } from '@/lib/fonts';
 import { restOver } from '@/lib/haptics';
 import { setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
 import { refreshSteps } from '@/lib/steps';
@@ -19,6 +18,9 @@ import { getTheme, ThemeContext } from '@/theme';
 
 // Keeps the tabs underneath when a workout is opened from a link.
 export const unstable_settings = { anchor: '(tabs)' };
+
+/** Pages with nothing personal on them. The server can write these out in full, for visitors and checks that don't run JavaScript. */
+const readable: Record<string, () => ReactNode> = { '/about': About, '/privacy': Privacy };
 
 const never = () => () => {};
 
@@ -44,12 +46,13 @@ function useRestTimer() {
 export default function RootLayout() {
   // On the web, wait for the browser: prerendered pages can't know what is saved on this device.
   const hydrated = useSyncExternalStore(never, () => true, () => false);
-  const [loaded, error] = useFonts({ Doto_800ExtraBold, Doto_900Black, SpaceGrotesk_400Regular, SpaceGrotesk_600SemiBold });
+  const [loaded, error] = useFonts(toLoad());
   const systemDark = useColorScheme() === 'dark';
   const look = useStore((s) => s.look);
   const theme = getTheme(look, systemDark);
   const account = useStore((s) => s.account);
   const opening = useOpening();
+  const path = usePathname();
   useRestTimer();
   const ready = useStore((s) => s.profile.ready);
   // With nobody logged in here, ask the server first: a Google login may have just come back.
@@ -57,11 +60,11 @@ export default function RootLayout() {
 
   useEffect(() => {
     void refreshSteps();
-    const session = checkSession();
+    const session = checkSession(backFromGoogle);
     void session.then(sync);
     // Don't keep a new visitor waiting on a slow connection. Someone back from Google is logging in, so never send them to the start.
     void Promise.race([session, wait(backFromGoogle ? 25_000 : 4_000)]).then(() => {
-      if (backFromGoogle && !get().account) window.location.replace('/account?failed=google');
+      if (backFromGoogle && !get().account && Platform.OS === 'web') window.location.replace('/account?failed=google');
       else setChecked(true);
     });
     const sub = AppState.addEventListener('change', (next) => {
@@ -88,9 +91,14 @@ export default function RootLayout() {
     return { ...base, colors: { ...base.colors, background: colors.bg, primary: colors.ink, text: colors.ink } };
   }, [colors, isDark]);
 
-  if (!hydrated) return <View style={{ flex: 1 }} />;
-  if ((!loaded && !error) || (!account && !checked)) {
-    return <ThemeContext value={theme}><Opening text={backFromGoogle || opening ? 'Logging you in…' : undefined} /></ThemeContext>;
+  if (!hydrated) {
+    const Page = readable[path];
+    return Page ? <Page /> : <View style={{ flex: 1 }} />;
+  }
+  const lettered = loaded || error !== null;
+  if (!lettered || (!account && !checked)) {
+    // Words shown before their font has loaded get cut off, so they wait for it.
+    return <ThemeContext value={theme}><Opening text={lettered && (backFromGoogle || opening) ? 'Logging you in…' : undefined} /></ThemeContext>;
   }
 
   return (

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dumbbell } from '@/components/Dumbbell';
 import { HeatBody } from '@/components/HeatBody';
 import { Rings } from '@/components/Rings';
-import { Button, T } from '@/components/ui';
+import { Button, LightStatusBar, PrivacyLink, T } from '@/components/ui';
 import { tap } from '@/lib/haptics';
+import { intro } from '@/lib/metadata';
 import type { Heat } from '@/lib/training';
 import { getTheme, space, ThemeContext, useTheme } from '@/theme';
 import { useStore } from '@/lib/store';
@@ -19,6 +19,8 @@ const pages = [
   { title: 'See what you worked', text: 'Every workout lights up your muscles, then shows how long each one needs to recover.' },
   { title: 'Know if it was good', text: 'Get a score for your own goal, with what to change next time.' },
 ];
+
+export const generateMetadata = () => intro;
 
 /** Always dark, whatever the phone is set to. */
 export default function WelcomeScreen() {
@@ -39,7 +41,7 @@ function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }}>
-      <StatusBar style="light" />
+      <LightStatusBar />
       <T variant="heading" style={{ paddingHorizontal: space.xl }}>Welno</T>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }} scrollEventThrottle={32}
         onScroll={(e) => {
@@ -69,6 +71,7 @@ function Welcome() {
         </View>
         <Button title="Create account" onPress={() => router.push('/account?mode=signup')} />
         <Button title="I have an account" bg={colors.surface} onPress={() => router.push('/account?mode=login')} />
+        <PrivacyLink />
       </View>
     </View>
   );

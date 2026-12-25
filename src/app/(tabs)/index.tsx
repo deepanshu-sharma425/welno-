@@ -13,12 +13,15 @@ import { workoutGoal } from '@/lib/calories';
 import { number } from '@/lib/format';
 import { success, tap } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
+import { intro } from '@/lib/metadata';
 import { useSteps } from '@/lib/steps';
 import { addWater, useStore, waterOn } from '@/lib/store';
 import { dayKey, freshest, lastDays, recovery, totalsByDay } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const none = { kcal: 0, minutes: 0 };
+
+export const generateMetadata = () => intro;
 
 export default function HomeScreen() {
   const { colors, panelData } = useTheme();

@@ -146,14 +146,20 @@ export function assess(s: Session, history: Session[]): Assessment {
     predict(goal, [...factors.map((f) => x[f]), ...(['Strength', 'Cardio', 'Mobility'] as const).map((c) => Number(c === s.category))]);
 
   const score = run(inputs);
-  const gains = known.map((f) => ({ f, gain: run({ ...inputs, [f]: ideal[f] }) - score })).sort((a, b) => b.gain - a.gain);
+  const best = run(ideal);
+  // When a lot went wrong, fixing one part alone hardly helps. So also see what each part would cost an ideal session.
+  const parts = known.map((f) => ({
+    f, gain: run({ ...inputs, [f]: ideal[f] }) - score, cost: best - run({ ...ideal, [f]: inputs[f] }),
+  })).sort((a, b) => b.gain - a.gain);
+  const helpful = parts.filter((p) => p.gain >= 0.03);
+  const toFix = helpful.length ? helpful : parts.filter((p) => p.cost >= 0.03).sort((a, b) => b.cost - a.cost);
   return {
     goal,
     score: Math.round(score * 100),
     verdict: score >= model.good ? 'Good' : score >= model.fair ? 'Fair' : 'Needs work',
-    improvements: gains.filter((g) => g.gain >= 0.03).slice(0, 3).map(({ f }) => (f === 'recovery' && tired
+    improvements: toFix.slice(0, 3).map(({ f }) => (f === 'recovery' && tired
       ? `${muscleNames[tired.muscle]} hadn’t recovered yet. Give it about ${recoveryHours[tired.muscle]} hours between hard sessions.`
       : advice[f](inputs[f], ideal[f], goal))),
-    strengths: gains.filter((g) => g.gain < 0.02).map(({ f }) => praise[f]).slice(0, 3),
+    strengths: parts.filter((p) => p.gain < 0.02 && p.cost < 0.02).map(({ f }) => praise[f]).slice(0, 3),
   };
 }

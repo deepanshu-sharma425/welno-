@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, T, Touch } from '@/components/ui';
+import { fonts } from '@/lib/fonts';
 import { useFoodIndex } from '@/lib/foods';
 import { mealAt, searchFoods, type Food } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
@@ -80,13 +81,13 @@ const Row = memo(function Row({ food, day, meal }: { food: Food; day: string; me
   );
 });
 
-const useStyles = makeStyles(({ colors, fonts }) => ({
+const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: space.sm, margin: space.xl, marginBottom: space.lg,
     paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.surface,
   },
-  input: { flex: 1, minWidth: 0, height: 52, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
+  input: { flex: 1, minWidth: 0, height: 52, ...fonts.regular, fontSize: 16, color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 72, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.sunken },
 }));

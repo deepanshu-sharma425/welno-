@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
-import { Button, IconButton, Screen, Segments, T } from '@/components/ui';
+import { Button, IconButton, PrivacyLink, Screen, Segments, T } from '@/components/ui';
 import { logIn, logInWithGoogle, signUp } from '@/lib/account';
 import { fail } from '@/lib/haptics';
 import { get } from '@/lib/store';
@@ -90,6 +90,7 @@ export default function AccountScreen() {
       <Button title={busy ? 'One moment' : joining ? 'Create account' : 'Continue'} disabled={busy} onPress={submit} />
       <Button title="Continue with Google" icon="logo-google" bg={colors.surface} disabled={busy}
         onPress={() => void run(logInWithGoogle, Platform.OS === 'web')} />
+      <PrivacyLink />
     </Screen>
   );
 }

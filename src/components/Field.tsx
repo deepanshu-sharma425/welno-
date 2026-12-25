@@ -1,4 +1,5 @@
 import { TextInput, View, type TextInputProps } from 'react-native';
+import { fonts } from '@/lib/fonts';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { T } from './ui';
 
@@ -14,9 +15,9 @@ export function Field({ label, hint, style, ...input }: TextInputProps & { label
   );
 }
 
-const useStyles = makeStyles(({ colors, fonts }) => ({
+const useStyles = makeStyles(({ colors }) => ({
   input: {
     height: 54, borderRadius: radius.md, backgroundColor: colors.surface, paddingHorizontal: space.lg,
-    fontFamily: fonts.regular, fontSize: 16, color: colors.ink,
+    ...fonts.regular, fontSize: 16, color: colors.ink,
   },
 }));

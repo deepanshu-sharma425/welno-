@@ -91,7 +91,7 @@ const initial: State = {
   food: {}, customFoods: [], foodGoals: { kcal: 2000, protein: 100, carbs: 250, fat: 65 }, foodPending: [], customFoodsPending: false,
   savedMeals: starters, mealsPending: false, setsWaiting: 0,
   profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
-  look: { mode: 'System', accent: 'Red', dots: true, haptics: true, vivid: true, alerts: true }, account: null, needsPull: false, pending: [], routinesPending: false,
+  look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true }, account: null, needsPull: false, pending: [], routinesPending: false,
 };
 const PREFIX = 'fitness.';
 const keys = Object.keys(initial) as (keyof State)[];

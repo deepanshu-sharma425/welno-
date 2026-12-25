@@ -17,6 +17,17 @@ export function nextStep(last: ExerciseLog): Step | null {
   return main.every((p) => p.kg > 0) ? { kind: 'weight', by: 2.5 } : main.every((p) => p.kg === 0) ? { kind: 'reps', by: 1 } : null;
 }
 
+/** How an exercise went against its plan, in words. */
+export function outcome({ target, sets }: ExerciseLog): string {
+  if (!sets.length) return 'skipped';
+  const short = sets.flatMap(({ parts: [p] }, i) => {
+    const by = target.seconds ? target.seconds - p.seconds : target.reps - p.reps;
+    return by > 0 ? [`set ${i + 1} was ${by} ${target.seconds ? 'seconds' : by === 1 ? 'rep' : 'reps'} short`] : [];
+  });
+  if (sets.length < target.sets) short.unshift(`only ${sets.length} of ${target.sets} sets done`);
+  return short.join(', ') || 'reached the target on every set';
+}
+
 const down = (kg: number) => Math.max(2.5, Math.floor(kg / 2.5) * 2.5);
 
 /**

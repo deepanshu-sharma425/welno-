@@ -7,8 +7,7 @@ import { MuscleRatings } from '@/components/RateMuscle';
 import { Rings } from '@/components/Rings';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
-import { describePart, describeSet, number, useWeight } from '@/lib/format';
-import { nextStep } from '@/lib/progression';
+import { describeNext, describePart, describeSet, number, useWeight } from '@/lib/format';
 import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
 import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
@@ -171,10 +170,8 @@ function NextTime({ session }: { session: Session }) {
   const styles = useStyles();
   const weight = useWeight();
   const ready = session.exercises.flatMap((e) => {
-    const step = nextStep(e);
-    if (!step) return [];
-    const top = Math.max(...e.sets.map((s) => s.parts[0].kg));
-    return [{ name: e.name, text: step.kind === 'weight' ? `Go up to ${weight.show(weight.step(top, 1))}` : step.kind === 'reps' ? `Add ${step.by} rep a set` : `Hold ${step.by} seconds longer` }];
+    const text = describeNext(e, weight);
+    return text ? [{ name: e.name, text }] : [];
   });
   if (!ready.length) return null;
   return (
