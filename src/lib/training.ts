@@ -1,0 +1,216 @@
+// Pure workout maths. No React or React Native here, so it can be tested in Node.
+export type Muscle =
+  | 'abs' | 'adductors' | 'biceps' | 'calves' | 'chest' | 'deltoids' | 'forearm' | 'gluteal' | 'hamstring'
+  | 'lower-back' | 'neck' | 'quadriceps' | 'trapezius' | 'triceps' | 'upper-back';
+export const trainingGoals = ['Build muscle', 'Lose fat', 'Get stronger'] as const;
+export type Goal = (typeof trainingGoals)[number];
+export type Heat = Partial<Record<Muscle, number>>;
+export type Kind = 'reps' | 'cardio' | 'stretch';
+export type Category = 'Strength' | 'Cardio' | 'Mobility';
+
+/** One continuous effort. Timed work uses seconds; everything else uses reps and kg. */
+export type Part = { reps: number; kg: number; seconds: number };
+/** A set. More than one part means a drop set: the same set carried on with less weight. */
+export type SetEntry = { parts: Part[] };
+export type ExerciseLog = {
+  name: string;
+  kind: Kind;
+  primary: Muscle[];
+  secondary: Muscle[];
+  target: Part & { sets: number };
+  sets: SetEntry[];
+};
+export type Session = {
+  id: string;
+  planId: string | null;
+  title: string;
+  category: Category;
+  /** What the person was training for at the time. Older sessions don't have one. */
+  goal?: Goal;
+  plannedMinutes: number | null;
+  startedAt: number;
+  seconds: number;
+  /** How hard it felt, 1 to 10. */
+  effort: number;
+  kcal: number;
+  /** Which calorie method worked out `kcal`, so older workouts can be brought up to date. */
+  kcalV?: number;
+  exercises: ExerciseLog[];
+};
+
+export const muscleNames: Record<Muscle, string> = {
+  abs: 'Abs', adductors: 'Inner thighs', biceps: 'Biceps', calves: 'Calves', chest: 'Chest', deltoids: 'Shoulders',
+  forearm: 'Forearms', gluteal: 'Glutes', hamstring: 'Hamstrings', 'lower-back': 'Lower back', neck: 'Neck',
+  quadriceps: 'Quads', trapezius: 'Traps', triceps: 'Triceps', 'upper-back': 'Upper back',
+};
+
+/** What energy and rest estimates need to know about an exercise. */
+export type Exertion = Pick<ExerciseLog, 'name' | 'kind' | 'primary' | 'secondary'>;
+const bigMuscles: Muscle[] = ['chest', 'upper-back', 'lower-back', 'quadriceps', 'hamstring', 'gluteal', 'deltoids'];
+const smallMuscles: Muscle[] = ['forearm', 'calves', 'abs', 'neck'];
+
+/** Seconds to rest after a set: longer after lifts that use a lot of muscle, short after small ones. */
+export function restFor(e: Exertion, goal: Goal): number {
+  if (e.kind === 'stretch') return 15;
+  if (e.kind === 'cardio' || e.primary.some((m) => smallMuscles.includes(m))) return 45;
+  const big = e.primary.some((m) => bigMuscles.includes(m)) && e.secondary.length > 0;
+  if (!big) return 60;
+  return goal === 'Lose fat' || e.secondary.length === 1 ? 90 : 120;
+}
+
+/** The kind that most exercises share decides the category. */
+export function categoryOf(kinds: Kind[]): Category {
+  const count = (k: Kind) => kinds.filter((x) => x === k).length;
+  if (count('reps') >= Math.max(count('cardio'), count('stretch'))) return 'Strength';
+  return count('cardio') >= count('stretch') ? 'Cardio' : 'Mobility';
+}
+
+/** Next step of a drop set: about 20% lighter, or fewer reps when there is no weight to remove. */
+export function nextDrop({ reps, kg, seconds }: Part): Part {
+  if (kg <= 0) return { reps: Math.max(1, Math.floor(reps * 0.7)), kg: 0, seconds };
+  return { reps, kg: Math.max(0, Math.min(Math.round((kg * 0.8) / 2.5) * 2.5, kg - 2.5)), seconds };
+}
+
+/** Training stress in "hard set" units. Each drop counts as half a set. */
+function load(e: ExerciseLog): number {
+  const total = e.sets.reduce((sum, s) => {
+    const timed = s.parts[0].seconds;
+    return sum + (timed ? timed / 90 : 1 + 0.5 * (s.parts.length - 1));
+  }, 0);
+  if (e.kind === 'reps') return total;
+  return Math.min(total, 8) * (e.kind === 'stretch' ? 0.4 : 1);
+}
+
+function addLoad(into: Heat, e: ExerciseLog, scale = 1) {
+  const l = load(e) * scale;
+  if (!l) return;
+  for (const m of e.primary) into[m] = (into[m] ?? 0) + l;
+  for (const m of e.secondary) into[m] = (into[m] ?? 0) + l / 2;
+}
+
+/** Load to 0..1, levelling off as sets pile up. */
+const toHeat = (loads: Heat): Heat =>
+  Object.fromEntries(Object.entries(loads).map(([m, l]) => [m, 1 - Math.exp(-l / 4)]));
+
+export type HeatFrame = { label: string; heat: Heat };
+
+/** Heat after each exercise in turn, for replaying a workout. */
+export function heatFrames(exercises: ExerciseLog[]): HeatFrame[] {
+  const loads: Heat = {};
+  return exercises.filter((e) => e.sets.length).map((e) => {
+    addLoad(loads, e);
+    return { label: e.name, heat: toHeat(loads) };
+  });
+}
+
+const HOUR = 3_600_000;
+
+/** Typical hours to recover from a hard session. A rough guide: people vary. */
+export const recoveryHours: Record<Muscle, number> = {
+  chest: 48, 'upper-back': 60, 'lower-back': 72, quadriceps: 72, hamstring: 72, gluteal: 72, adductors: 48,
+  deltoids: 48, trapezius: 48, biceps: 48, triceps: 48, calves: 36, abs: 24, forearm: 36, neck: 48,
+};
+
+export type Recovery = { muscle: Muscle; recovered: number; hoursLeft: number };
+
+/** How recovered each recently trained muscle is at a moment in time, most tired first. Lighter work needs less time. */
+export function recovery(sessions: Session[], at: number): Recovery[] {
+  const tired: Partial<Record<Muscle, Recovery>> = {};
+  for (const s of sessions) {
+    const elapsed = (at - s.startedAt - s.seconds * 1000) / HOUR;
+    if (elapsed >= 72) continue;
+    const heat = heatFrames(s.exercises).at(-1)?.heat ?? {};
+    for (const muscle of Object.keys(heat) as Muscle[]) {
+      const needed = recoveryHours[muscle] * Math.min(1, heat[muscle]! / 0.6);
+      const hoursLeft = needed - Math.max(elapsed, 0);
+      if (hoursLeft > (tired[muscle]?.hoursLeft ?? 0)) tired[muscle] = { muscle, hoursLeft, recovered: 1 - hoursLeft / needed };
+    }
+  }
+  return Object.values(tired).sort((a, b) => b.hoursLeft - a.hoursLeft);
+}
+
+export const fatigue = (list: Recovery[]): Heat => Object.fromEntries(list.map((r) => [r.muscle, 1 - r.recovered]));
+
+/** The last session of the same routine, or with the same name if it had no routine. */
+export const previousOf = (s: Session, history: Session[]) =>
+  history.filter((h) => h.startedAt < s.startedAt && (s.planId ? h.planId === s.planId : !h.planId && h.title === s.title))
+    .sort((a, b) => b.startedAt - a.startedAt)[0] as Session | undefined;
+
+/** Average weight on the bar per rep, over weighted work only. */
+export function averageKg(exercises: ExerciseLog[]) {
+  const parts = exercises.flatMap((e) => e.sets.flatMap((s) => s.parts)).filter((p) => p.kg > 0);
+  const reps = parts.reduce((n, p) => n + p.reps, 0);
+  return reps ? parts.reduce((n, p) => n + p.reps * p.kg, 0) / reps : 0;
+}
+
+export const hottest = (heat: Heat, n = 3) =>
+  (Object.entries(heat) as [Muscle, number][]).filter(([, h]) => h > 0.1).sort((a, b) => b[1] - a[1]).slice(0, n)
+    .map(([m]) => muscleNames[m]);
+
+export const setCount = (exercises: ExerciseLog[]) => exercises.reduce((n, e) => n + e.sets.length, 0);
+export const volumeKg = (exercises: ExerciseLog[]) =>
+  Math.round(exercises.reduce((n, e) => n + e.sets.reduce((k, s) => k + s.parts.reduce((p, x) => p + x.reps * x.kg, 0), 0), 0));
+
+export const dayKey = (t: number | Date) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Local midnights for the last n days, oldest first. */
+export const lastDays = (n: number, from = new Date()) =>
+  Array.from({ length: n }, (_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() - (n - 1 - i)));
+
+export function totalsByDay(sessions: Session[]) {
+  const days: Record<string, { kcal: number; minutes: number }> = {};
+  for (const s of sessions) {
+    const d = (days[dayKey(s.startedAt)] ??= { kcal: 0, minutes: 0 });
+    d.kcal += s.kcal;
+    d.minutes += s.seconds / 60;
+  }
+  return days;
+}
+
+const monday = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+
+/** Training days this week, Monday first, and how many weeks in a row reached the target. */
+export function gymWeek(sessions: Session[], target: number, today = new Date()) {
+  const trained = new Set(sessions.map((s) => dayKey(s.startedAt)));
+  const start = monday(today);
+  const week = (back: number) =>
+    Array.from({ length: 7 }, (_, i) => trained.has(dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() - back * 7 + i))));
+  const count = (days: boolean[]) => days.filter(Boolean).length;
+  const days = week(0);
+  const done = count(days);
+  // This week adds to the streak once it's reached, and can't break it before it ends.
+  let weeks = done >= target ? 1 : 0;
+  for (let back = 1; count(week(back)) >= target; back++) weeks++;
+  return { days, done, weeks, today: (today.getDay() + 6) % 7 };
+}
+
+/** Estimated one-rep max (Epley). Unreliable past about 12 reps, so longer sets are ignored. */
+export const oneRepMax = (p: Part) => (p.kg > 0 && p.reps > 0 && p.reps <= 12 ? p.kg * (1 + p.reps / 30) : 0);
+
+export type Best = { name: string; kg: number; reps: number; max: number };
+
+/** The strongest set for each weighted exercise, strongest first. */
+export function personalBests(sessions: Session[]): Best[] {
+  const bests = new Map<string, Best>();
+  for (const e of sessions.flatMap((s) => s.exercises)) {
+    for (const p of e.sets.flatMap((s) => s.parts)) {
+      const max = oneRepMax(p);
+      if (max > (bests.get(e.name)?.max ?? 0)) bests.set(e.name, { name: e.name, kg: p.kg, reps: p.reps, max });
+    }
+  }
+  return [...bests.values()].sort((a, b) => b.max - a.max);
+}
+
+/** The option whose muscles are most recovered. Ties keep the given order. */
+export function freshest<R>(options: R[], musclesOf: (r: R) => Muscle[], tired: Recovery[]): { pick: R; ready: boolean } {
+  const fatigueOf = fatigue(tired);
+  const scored = options.map((pick) => {
+    const muscles = musclesOf(pick);
+    return { pick, tired: muscles.reduce((n, m) => n + (fatigueOf[m] ?? 0), 0) / Math.max(muscles.length, 1) };
+  });
+  const best = scored.reduce((a, b) => (b.tired < a.tired - 0.01 ? b : a));
+  return { pick: best.pick, ready: best.tired < 0.2 };
+}
