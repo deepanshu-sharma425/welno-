@@ -56,7 +56,10 @@ export const nameMeal = (items: MealItem[]) => {
   return (names.length > 2 ? `${names.slice(0, 2).join(', ')} and more` : names.join(' and ')).slice(0, 60);
 };
 
-const indian = buildIndex(indianFoods.map(toFood), true);
-export const starters: SavedMeal[] = starterMeals.map(([name, text], i) => ({
-  id: `starter-${i + 1}`, name, items: readMeal(text, indian).flatMap((r) => (r.item ? [r.item] : [])),
-}));
+/** The meals a new account begins with. Worked out only when asked for, because most starts of the app don't need them. */
+export function starters(): SavedMeal[] {
+  const indian = buildIndex(indianFoods.map(toFood), true);
+  return starterMeals.map(([name, text], i) => ({
+    id: `starter-${i + 1}`, name, items: readMeal(text, indian).flatMap((r) => (r.item ? [r.item] : [])),
+  }));
+}

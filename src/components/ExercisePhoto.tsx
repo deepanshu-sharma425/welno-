@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { pictureFor } from '@/data/exercise-images';
+import { pictureFor, thumbFor } from '@/data/exercise-images';
 import { exerciseIndex, findExercise } from '@/data/routines';
 import { useReducedMotion } from '@/lib/hooks';
 import { makeStyles, radius, useTheme } from '@/theme';
@@ -13,12 +13,11 @@ const icons = { reps: 'barbell', cardio: 'flame', stretch: 'body' } as const;
 export function ExercisePhoto({ name, done = false }: { name: string; done?: boolean }) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const source = pictureFor(exerciseIndex(name));
+  const source = thumbFor(exerciseIndex(name));
   return (
     <View style={styles.thumb}>
       {source ? (
-        // Each file holds the start and end positions side by side; this frames the first.
-        <Image source={source} recyclingKey={name} contentFit="cover" contentPosition="left" style={StyleSheet.absoluteFill} />
+        <Image source={source} recyclingKey={name} contentFit="cover" style={StyleSheet.absoluteFill} />
       ) : <Ionicons name={icons[findExercise(name)?.kind ?? 'reps']} size={24} color="#1B1D21" />}
       {done && <View style={styles.done}><Ionicons name="checkmark" size={30} color={colors.onFill} /></View>}
     </View>
@@ -38,6 +37,7 @@ export function ExerciseMotion({ name }: { name: string }) {
   }, [reduced, source]);
   if (!source) return null;
 
+  // Each file holds the start and end positions side by side.
   const frame = (side: 'left' | 'right') => (
     <Image source={source} contentFit="cover" contentPosition={side} style={StyleSheet.absoluteFill} />
   );
@@ -57,7 +57,7 @@ export function ExerciseMotion({ name }: { name: string }) {
   );
 }
 
-/** The dummy is drawn for this backdrop: its dark parts would vanish on a dark theme's panels. */
+/** The grey of the pictures' own background, for the moment before they load. */
 const BACKDROP = '#C9CCD2';
 
 const useStyles = makeStyles(({ colors }) => ({

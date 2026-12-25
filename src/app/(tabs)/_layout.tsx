@@ -27,8 +27,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.muted,
         // Six labels have to fit on phones only 320 wide.
-        tabBarLabelStyle: { ...fonts.semibold, fontSize: Math.min(11, width / 34), letterSpacing: -0.1, marginHorizontal: 0 },
-        tabBarItemStyle: { paddingHorizontal: 0 },
+        tabBarLabelStyle: { ...fonts.semibold, fontSize: Math.min(11, width / 35), lineHeight: 15, letterSpacing: -0.1, marginHorizontal: 0 },
+        tabBarIconStyle: { height: 22 }, // The usual 28 cuts off the tail of a “y” below it.
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, elevation: 0 },
       }}

@@ -577,12 +577,10 @@ def simplify(v, t, own, edge, detail, keep):
     return np.array([x for x, ok in zip(t, alive) if ok]), own[np.array(alive)]
 
 
-def main():
-    v, quads = figure(Path(sys.argv[1]))
-    bone = bones(v[:, :3])
+def sculpt(v, quads, fine):
+    """Muscles, raised from the plain figure: points, triangles, the muscle of each, how far each point is from a line, and fibres. Left half only."""
     quads = [q for q in quads if v[q, 0].mean() > 0]
-    fine = [sum(bone[i] in ('torso', 'arm', 'fore', 'thigh', 'shin') for i in q) >= 3 for q in quads]
-    v, t = compact(*refine(v, quads, fine))
+    v, t = compact(*refine(v, quads, fine(quads)))
     v[np.abs(v[:, 0]) < .12, 0] = 0
     # Leaves out what no one can see, such as the inside of the mouth.
     dark = openness(v, normals(v, t), t, 120) == 0
@@ -592,7 +590,7 @@ def main():
     own = tidy(v, t, own)
     v = relax(v, t, own)
     v, t, own = split_across(v, t, own)
-    edge, fibre, middle = to_lines(v, lines(v, t, own)), fibres(v, t, own), np.abs(v[:, 0]) < 1e-6
+    edge, fibre = to_lines(v, lines(v, t, own)), fibres(v, t, own)
 
     # Muscles rise from the lines between them.
     muscle, slim = np.zeros(len(v), bool), np.zeros(len(v), bool)
@@ -600,6 +598,24 @@ def main():
     slim[t[np.isin(own, [k for k, name in enumerate(NAMES) if name.startswith(('serratus', 'teres', 'neck'))])]] = True
     rise = np.where(muscle, np.where(slim, .3, .46) * (1 - np.exp(-edge / .75)) - .12, -.12 * np.exp(-edge / .5))
     v[:, :3] += normals(v, t) * rise[:, None]
+    return v, t, own, edge, fibre
+
+
+def corners(t, own):
+    """A point on a line belongs to several muscles, and becomes a corner of each. Gives (point, muscle) for each corner, and the triangles between them."""
+    pairs, t = np.unique(np.stack([t.ravel(), np.repeat(own, 3)], 1), axis=0, return_inverse=True)
+    return pairs, t
+
+
+PARTS = ['skin', *dict.fromkeys(part for part, _, _ in MUSCLES.values())]
+PART_OF = np.array([0, *(PARTS.index(part) for part, _, _ in MUSCLES.values())])
+
+
+def main():
+    v, quads = figure(Path(sys.argv[1]))
+    bone = bones(v[:, :3])
+    v, t, own, edge, fibre = sculpt(v, quads, lambda qs: [sum(bone[i] in ('torso', 'arm', 'fore', 'thigh', 'shin') for i in q) >= 3 for q in qs])
+    middle = np.abs(v[:, 0]) < 1e-6
     v = pose(v, 14, 24)
     v[middle, 0] = 0
     n = normals(v, t)
@@ -611,17 +627,15 @@ def main():
     detail = np.where(face, 4, np.where(np.isin(bone, ['hand', 'foot', 'head']), .5, 1.))
     t, own = simplify(v, t, own, edge, detail, 15000)
 
-    # A point on a line belongs to several muscles, and becomes a corner of each.
-    pairs, t = np.unique(np.stack([t.ravel(), np.repeat(own, 3)], 1), axis=0, return_inverse=True)
+    pairs, t = corners(t, own)
     p, l = pairs.T
-    parts = ['skin', *dict.fromkeys(part for part, _, _ in MUSCLES.values())]
-    part = np.array([0, *(parts.index(part) for part, _, _ in MUSCLES.values())])[l]
+    part = PART_OF[l]
     whole = lambda a, top: np.clip(np.round(a), 0, top).astype(np.uint8)
     shorts = np.concatenate([np.round(v[p, :3].T * 100).ravel().astype('<i2'), t.ravel().astype('<i2')])
     small = [np.round(n[p].T * 127).ravel().astype(np.int8), whole(part, 255), whole(light[p] * 255, 255), whole(edge[p] * 50, 255), whole(np.array([of[a, b] for a, b in pairs.tolist()]) * 10, 255)]
     out = Path(__file__).resolve().parent.parent / 'src/data/body.json'
     out.write_text(json.dumps({
-        'corners': len(p), 'triangles': len(own), 'parts': parts,
+        'corners': len(p), 'triangles': len(own), 'parts': PARTS,
         # Each corner's x, y and z in tenths of a millimetre, then the corners of each triangle.
         'shorts': base64.b64encode(shorts.tobytes()).decode(),
         # Which way each corner faces, its part, the light that reaches it, its distance to a line and its fibre.
@@ -630,4 +644,5 @@ def main():
     print(len(p), 'corners,', len(own), 'triangles,', len(NAMES) - 1, 'muscles,', out.stat().st_size // 1024, 'KB')
 
 
-main()
+if __name__ == '__main__':
+    main()

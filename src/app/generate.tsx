@@ -14,7 +14,7 @@ import { keepRoutine, startBuilt, useStore } from '@/lib/store';
 import { muscleNames, muscleStatus, type Muscle } from '@/lib/training';
 import { makeStyles, space, useTheme } from '@/theme';
 
-const ways = ['Recovered muscles', 'I’ll pick'] as const;
+const ways = ['Recovered', 'I’ll pick'] as const;
 
 /** Builds a workout from the time, equipment and recovered muscles someone has today. */
 export default function GenerateScreen() {

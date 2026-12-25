@@ -1,6 +1,6 @@
 // Numbers behind the 3D progress models. Pure, so they can be tested in Node.
 import { timesDone } from './records.ts';
-import { setsByMuscle, volumeKg, type Heat, type Session } from './training.ts';
+import { liftedIn, setCount, setsByMuscle, type Heat, type Session } from './training.ts';
 
 /** In studies of muscle growth, ten or more hard sets a week beat fewer, so a muscle is fully lit there. */
 export const FULL_WEEK = 10;
@@ -16,11 +16,9 @@ export function weeksOfSets(sessions: Session[], at: number, most = 52): Week[] 
   const first = sessions.reduce((n, s) => Math.min(n, s.startedAt), at);
   const weeks: Week[] = [];
   for (let back = 0; back < most; back++) {
-    const from = monday(at, back);
-    weeks.push({
-      from, sets: setsByMuscle(sessions, from, monday(at, back - 1)),
-      total: sessions.reduce((n, s) => n + (s.startedAt >= from && s.startedAt < monday(at, back - 1) ? s.exercises.reduce((k, e) => k + e.sets.length, 0) : 0), 0),
-    });
+    const [from, to] = [monday(at, back), monday(at, back - 1)];
+    const during = sessions.filter((s) => s.startedAt >= from && s.startedAt < to);
+    weeks.push({ from, sets: setsByMuscle(during, from, to), total: during.reduce((n, s) => n + setCount(s.exercises), 0) });
     if (from <= first) break;
   }
   return weeks.reverse();
@@ -35,4 +33,4 @@ export const topSets = (name: string, sessions: Session[]): Lift[] =>
     return best ? [best] : [];
   }).sort((a, b) => a.at - b.at);
 
-export const liftedEver = (sessions: Session[]) => sessions.reduce((n, s) => n + volumeKg(s.exercises), 0);
+export const liftedEver = (sessions: Session[]) => sessions.reduce((n, s) => n + liftedIn(s.exercises), 0);

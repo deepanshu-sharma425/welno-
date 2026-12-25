@@ -46,10 +46,10 @@ export function FoodSummary({ day }: { day: string }) {
 const Bar = ({ value, color }: { value: number; color: string }) => {
   const styles = useStyles();
   return (
-  <View style={styles.track}>
-    <View style={[styles.fill, { width: `${Math.min(Math.max(value, 0), 1) * 100}%`, backgroundColor: color }]} />
-  </View>
-);
+    <View style={styles.track}>
+      <View style={[styles.fill, { width: `${Math.min(Math.max(value, 0), 1) * 100}%`, backgroundColor: color }]} />
+    </View>
+  );
 };
 
 const useStyles = makeStyles(({ colors }) => ({

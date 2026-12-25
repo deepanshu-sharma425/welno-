@@ -89,7 +89,7 @@ export type Profile = State['profile'];
 const initial: State = {
   sessions: [], routines: [], draft: null, active: null, notes: {}, water: { day: '', count: 0 },
   food: {}, customFoods: [], foodGoals: { kcal: 2000, protein: 100, carbs: 250, fat: 65 }, foodPending: [], customFoodsPending: false,
-  savedMeals: starters, mealsPending: false, setsWaiting: 0,
+  savedMeals: [], mealsPending: false, setsWaiting: 0,
   profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
   look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true }, account: null, needsPull: false, pending: [], routinesPending: false,
 };
@@ -112,6 +112,7 @@ function load(): State {
       console.warn(`Ignoring unreadable saved data: ${key}`);
     }
   }
+  if (state.savedMeals === initial.savedMeals) state.savedMeals = starters();
   return state;
 }
 
@@ -153,7 +154,7 @@ export const useStore = <T,>(select: (s: State) => T): T =>
 /** Leaves the phone as if newly installed, apart from how the app looks. */
 export function clearAccountData() {
   setLog.clear();
-  set({ ...initial, look: state.look });
+  set({ ...initial, savedMeals: starters(), look: state.look });
 }
 
 /** How many kinds of change are still only on this phone. */
@@ -309,9 +310,9 @@ export const removeExercise = (name: string) => {
 };
 
 /** Goes up when the calorie method changes. Workouts counted with an older one are counted again, so they stay comparable. */
-const KCAL_VERSION = 2;
-export function countKcal(s: Session, { weights, kg, cm, born, sex }: Profile = state.profile): Session {
-  return { ...s, kcalV: KCAL_VERSION, kcal: activeKcal(s, { kg: weightOn(weights, dayKey(s.startedAt), kg), cm, born, sex }) };
+const KCAL_VERSION = 3;
+export function countKcal(s: Session, { weights, kg, cm }: Profile = state.profile): Session {
+  return { ...s, kcalV: KCAL_VERSION, kcal: activeKcal(s, { kg: weightOn(weights, dayKey(s.startedAt), kg), cm }) };
 }
 export const needsCount = (s: Session) => s.kcalV !== KCAL_VERSION;
 

@@ -171,12 +171,12 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
   );
 }
 
-/** One of several things to pick, side by side. */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/** One of several things to pick, side by side. `fill` shares a row out between them, so five short ones fit on a phone. */
+export function Chip({ label, selected, onPress, fill }: { label: string; selected: boolean; onPress: () => void; fill?: boolean }) {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={[styles.chip, selected && { backgroundColor: colors.ink }]}
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={[styles.chip, fill && styles.fill, selected && { backgroundColor: colors.ink }]}
       onPress={() => {
         tap();
         onPress();
@@ -222,6 +222,7 @@ const useStyles = makeStyles(({ colors }) => ({
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
   chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.sunken, justifyContent: 'center' },
+  fill: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 6 },
   segments: {
     flexDirection: 'row', backgroundColor: colors.sunken, borderRadius: radius.pill, padding: space.xs,
   },

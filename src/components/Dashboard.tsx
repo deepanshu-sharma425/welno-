@@ -3,15 +3,17 @@ import { Pressable, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { number, useWeight } from '@/lib/format';
 import { tap } from '@/lib/haptics';
-import { isMinor, stepsInWorkout, walkingKcal } from '@/lib/calories';
+import { isMinor, walkingByDay } from '@/lib/calories';
 import { change, highlights, plateau, plateauAdvice, wantsLess, weekSoFar, weeklyAverages, weightPlan, type Compared } from '@/lib/insights';
 import { bmi } from '@/lib/nutrition';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
 import { useBurn } from '@/lib/use-burn';
 import { dayKey, lastDays, muscleNames, recovery, totalsByDay } from '@/lib/training';
+import { ranges, strengthTrend } from '@/lib/trends';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Line } from './Line';
+import { percent, type Graph } from './OverTime';
 import { Button, T, Touch } from './ui';
 
 const versus = (c: Compared) => {
@@ -19,6 +21,8 @@ const versus = (c: Compared) => {
   if (percent === null) return 'This week';
   return percent === 0 ? 'Same as last week' : `${percent > 0 ? '+' : '−'}${Math.abs(percent)}% vs last week`;
 };
+
+const graph = (show: Graph): Href => ({ pathname: '/stats', params: { show } });
 
 /** Key numbers at a glance. Each one opens the screen with the detail. */
 export function Dashboard({ now }: { now: number }) {
@@ -33,19 +37,19 @@ export function Dashboard({ now }: { now: number }) {
   const { week, days, ready, notes } = useMemo(() => {
     const totals = totalsByDay(sessions);
     const recentDays = lastDays(7, new Date(now));
-    // Steps taken during a logged run or walk are already in that workout's calories.
-    const counted: Record<string, number> = {};
-    for (const s of sessions) if (s.startedAt >= recentDays[0].getTime()) counted[dayKey(s.startedAt)] = (counted[dayKey(s.startedAt)] ?? 0) + stepsInWorkout(s);
+    const walked = walkingByDay(steps.days, sessions, { weights, kg, cm });
     return {
       week: weekSoFar(sessions, now),
       days: recentDays.map((d) => {
         const key = dayKey(d);
-        return (totals[key]?.kcal ?? 0) + walkingKcal((steps.days[key] ?? 0) - (counted[key] ?? 0), { kg, cm });
+        return (totals[key]?.kcal ?? 0) + (walked[key] ?? 0);
       }),
       ready: Object.keys(muscleNames).length - recovery(sessions, now).filter((r) => r.recovered < 0.9).length,
       notes: highlights(sessions, now),
     };
-  }, [sessions, steps, kg, cm, now]);
+  }, [sessions, steps, weights, kg, cm, now]);
+  const strength = useMemo(() => strengthTrend(sessions, now, ranges['3M']), [sessions, now]);
+  const stronger = strength.points.length > 1 ? strength.points[strength.points.length - 1].value : null;
   const weeks = useMemo(() => weeklyAverages(weights, now, 5), [weights, now]);
   const moved = weeks.length > 1 ? weeks[weeks.length - 1].kg - weeks[0].kg : null;
   const minor = isMinor(born);
@@ -64,16 +68,20 @@ export function Dashboard({ now }: { now: number }) {
             : Math.abs(moved) < 0.1 ? 'Steady this month' : `${moved > 0 ? '+' : '−'}${weight.show(Math.abs(moved))} this month`}>
           {weeks.length > 1 && <Line points={weeks.map((w) => w.kg)} at={weeks.map((w) => w.at)} />}
         </Tile>
+        <Tile label="Strength" value={stronger === null ? '–' : percent(stronger)} to={graph('Strength')}
+          detail={stronger === null ? 'Repeat a lift to see it' : `In 3 months, over ${strength.lifts.length} ${strength.lifts.length === 1 ? 'lift' : 'lifts'}`}>
+          {stronger !== null && <Line points={strength.points.map((p) => p.value)} at={strength.points.map((p) => p.at)} />}
+        </Tile>
         <Tile label="Active burn" color={data.kcal} value={`${number(today)} kcal`} to="/stats"
           detail={steps.status === 'connected' ? 'Today, with walking' : 'Today, from workouts'}>
           <Bars values={days} color={data.kcal} />
         </Tile>
-        <Tile label="Burned" color={data.kcal} value={`${number(week.kcal.now)} kcal`} detail={versus(week.kcal)} to="/stats" />
-        <Tile label="Training time" color={data.minutes} value={`${number(Math.round(week.minutes.now))} min`} detail={versus(week.minutes)} to="/stats" />
-        <Tile label="Weight lifted" value={weight.show(Math.round(week.volume.now))} detail={versus(week.volume)} to="/stats" />
+        <Tile label="Burned" color={data.kcal} value={`${number(week.kcal.now)} kcal`} detail={versus(week.kcal)} to={graph('Calories')} />
+        <Tile label="Training time" color={data.minutes} value={`${number(Math.round(week.minutes.now))} min`} detail={versus(week.minutes)} to={graph('Time')} />
+        <Tile label="Weight lifted" value={weight.show(Math.round(week.volume.now))} detail={versus(week.volume)} to={graph('Lifted')} />
         <Tile label="Muscles ready" value={`${ready} of ${Object.keys(muscleNames).length}`} detail="Recovered" to="/recovery" />
-        <Tile label="Real daily burn" color={data.kcal} value={real.kcal === null ? 'Not enough logged yet' : `${number(real.kcal)} kcal`} to="/burn"
-          detail={real.kcal === null ? 'Log food and weight for two weeks to find it' : 'Everything you burn in a day, from your food and weight'} />
+        <Tile label="Daily burn" color={data.kcal} value={real.kcal === null ? '–' : `${number(real.kcal)} kcal`} to="/burn"
+          detail={real.kcal === null ? 'Log food and weight for two weeks' : 'From your food and weight'} />
       </View>
       <Button title={due ? 'Time to weigh in' : 'Update weight'} icon="scale-outline" bg={due ? undefined : colors.surface} onPress={() => router.push('/weight')} />
       {stuck !== null && (

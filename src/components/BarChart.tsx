@@ -46,5 +46,5 @@ export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
   column: { flex: 1, gap: space.sm },
-  label: { textAlign: 'center' },
+  label: { textAlign: 'center', fontSize: 12, letterSpacing: -0.2 },
 });

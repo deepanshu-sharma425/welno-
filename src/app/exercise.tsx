@@ -112,7 +112,7 @@ function Progress({ name }: { name: string }) {
       {maxes.length === 1 && <T>Estimated one-rep max: {weight.show(maxes[0].value)}. Do it again to see a chart.</T>}
       <View>
         <T variant="small" color={colors.muted}>Last time: {shortDate(last.at)}</T>
-        {last.log.sets.map((s, i) => <T key={i}>{i + 1}. {describeSet(s, weight.show)}</T>)}
+        {last.log.sets.map((s, i) => <T key={i}>{i + 1}. {describeSet(s, weight)}</T>)}
       </View>
     </Card>
   );

@@ -66,10 +66,10 @@ export default function WorkoutDetailScreen() {
               onPress={() => router.push({ pathname: '/exercise', params: { name: e.name } })}>
               <ExercisePhoto name={e.name} />
               <View style={{ flex: 1, gap: 2 }}>
-              <T variant="label">{e.name}</T>
-              <T variant="small" color={colors.muted}>
-                {e.sets} × {e.seconds ? duration(e.seconds) : `${e.reps} reps`}{e.kg ? `, ${weight.show(e.kg)}` : ''}
-              </T>
+                <T variant="label">{e.name}</T>
+                <T variant="small" color={colors.muted}>
+                  {e.sets} × {e.seconds ? duration(e.seconds) : `${e.reps} reps`}{e.kg ? `, ${weight.show(e.kg)}` : ''}
+                </T>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Touch>
@@ -93,11 +93,11 @@ export default function WorkoutDetailScreen() {
 const Fact = ({ value, label }: { value: string; label: string }) => {
   const { colors } = useTheme();
   return (
-  <View>
-    <T variant="label">{value}</T>
-    <T variant="small" color={colors.muted}>{label}</T>
-  </View>
-);
+    <View>
+      <T variant="label">{value}</T>
+      <T variant="small" color={colors.muted}>{label}</T>
+    </View>
+  );
 };
 
 const useStyles = makeStyles(({ colors }) => ({

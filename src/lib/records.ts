@@ -141,8 +141,8 @@ export function recordsBySet(sets: SetEntry[], earlier: Bests | null): (SetRecor
 
 /** The last record broken for each exercise in a workout. */
 export function sessionRecords(s: Session, history: Session[]): (SetRecord & { name: string })[] {
-  const earlier = history.filter((h) => h.startedAt < s.startedAt).flatMap((h) => h.exercises);
   return s.exercises.flatMap((e) => {
+    const earlier = timesDone(e.name, history).filter((d) => d.at < s.startedAt).map((d) => d.log);
     const found = recordsBySet(e.sets, bestsOf(e.name, earlier)).filter((r) => r !== null).at(-1);
     return found ? [{ name: e.name, ...found }] : [];
   });

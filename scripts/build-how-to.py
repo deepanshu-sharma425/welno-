@@ -2,7 +2,7 @@
 
     python3 scripts/build-how-to.py path/to/free-exercise-db
 
-The pictures are not from there: scripts/dummy draws our own.
+The pictures are not from there: scripts/pictures draws our own.
 """
 import json, sys
 from pathlib import Path

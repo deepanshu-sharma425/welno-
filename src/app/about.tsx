@@ -12,6 +12,7 @@ const parts: { title: string; points: string[] }[] = [
     'See on a 3D body which muscles are tired and which are ready to train.',
     'Get a score for each workout, with what to change next time.',
     'Log your food and weight, and find out how many calories you really burn in a day.',
+    'Follow your weight, strength and weekly training on graphs over months.',
   ] },
   { title: 'Why Welno asks to log in', points: [
     'Your account keeps your workouts, food and goals safe, and the same on your phone and in the browser.',

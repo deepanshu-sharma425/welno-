@@ -12,15 +12,21 @@ export type FoodEntry = { id: string; meal: Meal; food: Food; portion: Portion; 
 
 export const meals: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 export const GRAMS: Portion = { label: 'g', grams: 1 };
-const keys = ['kcal', 'protein', 'carbs', 'fat'] as const;
 
-export function macrosFor(food: Macros, grams: number): Macros {
-  return Object.fromEntries(keys.map((k) => [k, (food[k] * grams) / 100])) as Macros;
-}
+export const macrosFor = ({ kcal, protein, carbs, fat }: Macros, grams: number): Macros =>
+  ({ kcal: (kcal * grams) / 100, protein: (protein * grams) / 100, carbs: (carbs * grams) / 100, fat: (fat * grams) / 100 });
 export const entryMacros = (e: FoodEntry) => macrosFor(e.food, e.portion.grams * e.count);
-export const total = (entries: FoodEntry[]): Macros =>
-  entries.map(entryMacros).reduce((a, b) => Object.fromEntries(keys.map((k) => [k, a[k] + b[k]])) as Macros,
-    { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+export function total(entries: FoodEntry[]): Macros {
+  const sum = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  for (const entry of entries) {
+    const m = entryMacros(entry);
+    sum.kcal += m.kcal;
+    sum.protein += m.protein;
+    sum.carbs += m.carbs;
+    sum.fat += m.fat;
+  }
+  return sum;
+}
 
 export const mealAt = (hour: number): Meal =>
   hour >= 4 && hour < 11 ? 'Breakfast' : hour >= 11 && hour < 16 ? 'Lunch' : hour >= 18 && hour < 23 ? 'Dinner' : 'Snacks';
@@ -44,13 +50,15 @@ const PLAIN = /\b(fresh|cooked|whole|brewed|raw|boiled)\b/i;
 
 /** `everyday` foods were picked by hand, so they come before others with the same words. */
 export const buildIndex = (foods: Food[], everyday = false): Index =>
-  foods.map((food) => ({
-    food, everyday, words: words(food.name),
+  foods.map((food) => {
     // Everyday foods give their other name in brackets, which counts as much as the first.
-    parts: (everyday ? food.name.split(/[,()]/) : food.name.split(',').slice(0, 2)).map((p) => words(p).join(' ')),
-    base: food.custom ? -1000 : everyday ? food.name.length - 90
-      : food.name.length + (UNUSUAL.test(food.name) ? 60 : 0) + (BRANDED.test(food.name) ? 90 : 0) - (PLAIN.test(food.name) ? 20 : 0),
-  }));
+    const parts = food.name.split(everyday ? /[,()]/ : ',').map(words);
+    return {
+      food, everyday, words: parts.flat(), parts: (everyday ? parts : parts.slice(0, 2)).map((p) => p.join(' ')),
+      base: food.custom ? -1000 : everyday ? food.name.length - 90
+        : food.name.length + (UNUSUAL.test(food.name) ? 60 : 0) + (BRANDED.test(food.name) ? 90 : 0) - (PLAIN.test(food.name) ? 20 : 0),
+    };
+  });
 
 /** Every word must start a word in the name. Whole-word matches and plainly named foods come first. */
 export function searchFoods(index: Index, query: string, limit = 60): Food[] {

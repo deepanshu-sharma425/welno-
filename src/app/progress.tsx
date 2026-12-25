@@ -84,7 +84,7 @@ export default function ProgressScreen() {
                 format={(i) => (i === weeks.length - 1 ? 'This week' : i === weeks.length - 2 ? 'Last week' : `From ${day(weeks[i].from)}`)} mark={(i) => day(weeks[i].from)} />
             </Card>
           )}
-          <Muscles sets={week.sets} before={weeks[weeks.indexOf(week) - 1]?.sets} total={week.total} picked={picked} onPick={setPicked} />
+          <Muscles sets={week.sets} before={weeks[weeks.indexOf(week) - 1]?.sets} total={week.total} current={week === weeks.at(-1)} picked={picked} onPick={setPicked} />
         </>
       ) : view === 'Strength' ? (
         !lift || !top ? <T color={colors.muted}>Log weighted sets of 12 reps or fewer, and the plates on this bar will match your heaviest set.</T> : (
@@ -143,8 +143,8 @@ function Gain({ by }: { by: number }) {
   return <T color={colors.muted}>{weight.show(Math.abs(by))} {by > 0 ? 'more' : 'less'} than your first time.</T>;
 }
 
-/** Sets per muscle in the chosen week, most first, and the change from the week before. */
-function Muscles({ sets, before = {}, total, picked, onPick }: { sets: Heat; before?: Heat; total: number; picked: Muscle | null; onPick: (m: Muscle | null) => void }) {
+/** Sets per muscle in the chosen week, most first, and the change from the week before. A week that isn’t over shows last week’s sets instead, or it would always look like a drop. */
+function Muscles({ sets, before = {}, total, current, picked, onPick }: { sets: Heat; before?: Heat; total: number; current: boolean; picked: Muscle | null; onPick: (m: Muscle | null) => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const list = bodyParts.filter((m) => sets[m]).sort((a, b) => sets[b]! - sets[a]!);
@@ -163,14 +163,14 @@ function Muscles({ sets, before = {}, total, picked, onPick }: { sets: Heat; bef
               }}>
               <View style={[styles.dot, picked === m && { backgroundColor: colors.accent }]} />
               <T variant="label" style={{ flex: 1 }}>{muscleNames[m]}</T>
-              <T variant="small" color={colors.muted}>{change ? `${change > 0 ? '+' : '−'}${number(Math.abs(change), 1)}` : 'same'}</T>
+              <T variant="small" color={colors.muted}>{current ? `last week ${number(before[m] ?? 0, 1)}` : change ? `${change > 0 ? '+' : '−'}${number(Math.abs(change), 1)}` : 'same'}</T>
               <T variant="label" style={styles.sets}>{number(sets[m]!, 1)}</T>
             </Pressable>
           );
         })}
       </Card>
       <T variant="small" color={colors.muted}>
-        {total} {total === 1 ? 'set' : 'sets'} in all, against the week before. A set that only helps a muscle counts as half.{missed.length > 0 && ` Not trained: ${missed.map((m) => muscleNames[m]).join(', ').toLowerCase()}.`}
+        {total} {total === 1 ? 'set' : 'sets'} {current ? 'so far.' : 'in all, against the week before.'} A set that only helps a muscle counts as half.{missed.length > 0 && ` Not trained: ${missed.map((m) => muscleNames[m]).join(', ').toLowerCase()}.`}
       </T>
     </>
   );

@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { exerciseRecords, longestStreak, workoutRecords } from '../src/lib/records.ts';
-import { gymWeek, type Part, type Session } from '../src/lib/training.ts';
+import { exerciseRecords, longestStreak, sessionRecords, workoutRecords } from '../src/lib/records.ts';
+import { gymWeek, oneRepMax, type Part, type Session } from '../src/lib/training.ts';
 
 const at = (day: number) => new Date(2026, 5, day, 12).getTime(); // 1 June 2026 is a Monday.
 const part = (p: Partial<Part>): Part => ({ reps: 0, kg: 0, seconds: 0, ...p });
@@ -41,4 +41,16 @@ test('longest streak counts Monday weeks in a row', () => {
   assert.equal(longestStreak(on(1, 2, 8, 9, 22, 23), 2), 2);
   assert.equal(longestStreak(on(1, 8), 2), 0);
   assert.equal(longestStreak(on(1, 8, 15), 1), gymWeek(on(1, 8, 15), 1, new Date(2026, 5, 15)).weeks);
+});
+
+test('one rep is its own one-rep max, and more reps mean more', () => {
+  assert.equal(oneRepMax(part({ kg: 100, reps: 1 })), 100);
+  assert.equal(Math.round(oneRepMax(part({ kg: 100, reps: 3 }))), 110);
+  assert.equal(oneRepMax(part({ kg: 100, reps: 13 })), 0);
+});
+
+test('a finished workout is only held against the ones before it', () => {
+  const history = [session(12, 'Bench', [part({ kg: 80, reps: 5 })]), session(10, 'Bench', [part({ kg: 65, reps: 5 })]), session(3, 'Bench', [part({ kg: 60, reps: 5 })])];
+  assert.deepEqual(sessionRecords(history[1], history).map((r) => [r.name, r.kind, r.part.kg]), [['Bench', 'Heaviest set', 65]]);
+  assert.deepEqual(sessionRecords(history[2], history), [], 'a first try is no record');
 });

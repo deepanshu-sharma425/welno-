@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { AccountCard } from '@/components/AccountCard';
 import { HeightDial, WeightDial } from '@/components/BodySize';
@@ -17,6 +17,7 @@ export default function ProfileScreen() {
   const { colors } = useTheme();
   const sessions = useStore((s) => s.sessions);
   const goal = useStore((s) => s.profile.goal);
+  const { width } = useWindowDimensions();
   const hours = sessions.reduce((n, s) => n + s.seconds, 0) / 3600;
   return (
     <Screen>
@@ -28,7 +29,7 @@ export default function ProfileScreen() {
       <View style={styles.stats}>
         {[[number(sessions.length), 'Workouts'], [number(hours, 1), 'Hours'], [number(sessions.reduce((n, s) => n + s.kcal, 0)), 'Kcal burned']].map(([value, label]) => (
           <Card key={label} style={styles.stat}>
-            <T variant="title" numberOfLines={1} adjustsFontSizeToFit>{value}</T>
+            <T variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(28, width / 14) * Math.min(5 / value.length, 1) }}>{value}</T>
             <T variant="small" color={colors.muted}>{label}</T>
           </Card>
         ))}

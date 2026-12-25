@@ -20,9 +20,19 @@ const numberOf = (key: string) => {
   return Date.UTC(y, m - 1, d) / DAY;
 };
 
+/** A day's list is replaced whenever it changes, so only days that did are added up again. */
+const eatenIn = new WeakMap<FoodEntry[], number>();
 /** Calories eaten on each day that has food logged. */
-export const intakeByDay = (food: Record<string, FoodEntry[]>): Record<string, number> =>
-  Object.fromEntries(Object.entries(food).filter(([, entries]) => entries.length > 0).map(([day, entries]) => [day, total(entries).kcal]));
+export function intakeByDay(food: Record<string, FoodEntry[]>): Record<string, number> {
+  const intake: Record<string, number> = {};
+  for (const [day, entries] of Object.entries(food)) {
+    if (!entries.length) continue;
+    let kcal = eatenIn.get(entries);
+    if (kcal === undefined) eatenIn.set(entries, (kcal = total(entries).kcal));
+    intake[day] = kcal;
+  }
+  return intake;
+}
 
 export type Burn = {
   /** Calories burned in a day, everything included. */
@@ -50,8 +60,10 @@ export type Missing = { days: Count; weighIns: Count; foodDays: Count };
  */
 export function measureBurn(intake: Record<string, number>, weights: Record<string, number>, resting: number, at: number): { burn: Burn } | { missing: Missing } {
   const today = numberOf(dayKey(at));
-  const recent = (days: Record<string, number>, to: number) => Object.entries(days).map(([key, value]) => ({ day: numberOf(key), value }))
-    .filter(({ day }) => day >= today - WINDOW && day <= to).sort((a, b) => a.day - b.day);
+  // Day keys sort like dates, so most of a long log can be skipped without reading its dates.
+  const oldest = new Date((today - WINDOW) * DAY).toISOString().slice(0, 10);
+  const recent = (days: Record<string, number>, to: number) => Object.keys(days).filter((key) => key >= oldest)
+    .map((key) => ({ day: numberOf(key), value: days[key] })).filter(({ day }) => day <= to).sort((a, b) => a.day - b.day);
   // Today isn't over, so its food doesn't count yet. This morning's weight does.
   const logged = recent(intake, today - 1);
   const isFull = ({ value }: { value: number }) => value >= resting / 2;

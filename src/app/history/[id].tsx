@@ -7,10 +7,11 @@ import { MuscleRatings } from '@/components/RateMuscle';
 import { Rings } from '@/components/Rings';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
+import { weightOn } from '@/lib/calories';
 import { describeNext, describePart, describeSet, number, useWeight } from '@/lib/format';
 import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
-import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
+import { averageKg, dayKey, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
 import { assess, type Assessment } from '@/ml/coach';
 import { makeStyles, space, useTheme } from '@/theme';
 
@@ -32,6 +33,8 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
   const previous = useMemo(() => previousOf(session, sessions), [session, sessions]);
 
   const records = useMemo(() => sessionRecords(session, sessions), [session, sessions]);
+  const { weights, kg: today } = useStore((s) => s.profile);
+  const kg = weightOn(weights, dayKey(session.startedAt), today);
 
   return (
     <Screen bottomInset>
@@ -68,7 +71,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
             <T variant="heading" color={colors.onFill}>{records.length === 1 ? 'New record' : `${records.length} new records`}</T>
           </View>
           <T color={colors.onFill}>You’re going great. Keep it up.</T>
-          {records.map((r) => <T key={r.name} color={colors.onFill}>{r.name}: {describePart(r.part, weight.show)}, {recordText[r.kind]}</T>)}
+          {records.map((r) => <T key={r.name} color={colors.onFill}>{r.name}: {describePart(r.part, weight)}, {recordText[r.kind]}</T>)}
         </Card>
       )}
 
@@ -87,14 +90,15 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
           <View key={e.name} style={{ gap: 2 }}>
             <T variant="label">{e.name}</T>
             {e.sets.length === 0 && <T variant="small" color={colors.muted}>Skipped</T>}
-            {e.sets.map((s, i) => <T key={i} variant="small" color={colors.muted}>{i + 1}. {describeSet(s, weight.show)}</T>)}
+            {e.sets.map((s, i) => <T key={i} variant="small" color={colors.muted}>{i + 1}. {describeSet(s, weight)}</T>)}
           </View>
         ))}
       </Card>
       <T variant="small" color={colors.muted}>
         The score comes from a small model on your phone, trained on simulated workouts that follow general training
         guidelines. It can’t see your form, and it isn’t medical advice. Calories are what you burned on top of resting,
-        estimated from your weight, each exercise, your sets and how hard it felt. Expect them to be off by a fifth or so.
+        worked out for a body of {weight.show(kg)}: the weight you lifted and how far it moved, your own body moving with it, and the speed of
+        walks and runs. A heavier body burns more doing the same thing. Expect them to be off by a fifth or so.
       </T>
     </Screen>
   );

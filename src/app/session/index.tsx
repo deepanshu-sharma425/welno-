@@ -162,7 +162,7 @@ function RecordBanner({ record, onDone }: { record: SetRecord & { name: string }
         <Ionicons name="trophy" size={30} color={colors.onFill} />
         <View style={{ flex: 1 }}>
           <T variant="heading" color={colors.onFill}>New record! You’re going great.</T>
-          <T variant="small" color={colors.onFill}>{record.name}: {describePart(record.part, weight.show)}, {recordText[record.kind]}</T>
+          <T variant="small" color={colors.onFill}>{record.name}: {describePart(record.part, weight)}, {recordText[record.kind]}</T>
         </View>
       </Touch>
     </Animated.View>

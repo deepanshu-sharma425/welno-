@@ -148,7 +148,7 @@ const describe = (exercises: ExerciseLog[], w: Weight) =>
   exercises.slice(0, 20).map((e) => ({
     name: e.name,
     target: e.target.seconds ? `${e.target.sets} sets of ${duration(e.target.seconds)}` : `${e.target.sets} sets of ${e.target.reps} reps`,
-    done: e.sets.map((s) => describeSet(s, w.show)),
+    done: e.sets.map((s) => describeSet(s, w)),
   }));
 const digest = (s: Session, w: Weight) => ({
   minutes: Math.round(s.seconds / 60), effortOutOf10: s.effort, sets: setCount(s.exercises),

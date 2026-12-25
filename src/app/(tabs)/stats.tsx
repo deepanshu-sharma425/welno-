@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { BarChart } from '@/components/BarChart';
-import { StepsCard } from '@/components/StepsCard';
+import { OverTime, views } from '@/components/OverTime';
+import { StepsCard, WalkingNote } from '@/components/StepsCard';
 import { TrendChart } from '@/components/TrendChart';
 import { Button, Card, Screen, Segments, T } from '@/components/ui';
 import { number, shortDate, useWeight } from '@/lib/format';
 import { tap } from '@/lib/haptics';
+import { stepsKm, walkingByDay } from '@/lib/calories';
 import { useNow } from '@/lib/hooks';
 import { maxHistory } from '@/lib/records';
 import { useSteps } from '@/lib/steps';
@@ -25,6 +27,9 @@ export default function StatsScreen() {
   const sessions = useStore((s) => s.sessions);
   const steps = useSteps();
   const todayKey = dayKey(useNow(60_000));
+  const profile = useStore((s) => s.profile);
+  const weight = useWeight();
+  const { show } = useLocalSearchParams<{ show?: string }>();
   const [metric, setMetric] = useState<Metric>('Calories');
   const [selected, setSelected] = useState(6);
 
@@ -35,6 +40,7 @@ export default function StatsScreen() {
     if (metric === 'Steps') return steps.days[key] ?? 0;
     return Math.round((metric === 'Calories' ? totals[key]?.kcal : totals[key]?.minutes) ?? 0);
   });
+  const walked = useMemo(() => walkingByDay(steps.days, sessions, profile), [steps, sessions, profile]);
   const unit = units[metric];
   const total = values.reduce((a, b) => a + b, 0);
   const best = days[values.indexOf(Math.max(...values))];
@@ -46,7 +52,9 @@ export default function StatsScreen() {
 
   return (
     <Screen>
-      <T variant="title">Last 7 days</T>
+      <T variant="title">Stats</T>
+      <OverTime view={views.find((v) => v === show) ?? 'Weight'} onView={(v) => router.setParams({ show: v })} at={new Date(`${todayKey}T23:59`).getTime()} />
+      <T variant="heading">Last 7 days</T>
       <Segments options={metrics} value={metric} onChange={setMetric} />
       {metric === 'Steps' && steps.status !== 'connected' ? <StepsCard /> : (
         <>
@@ -58,11 +66,17 @@ export default function StatsScreen() {
               <T variant="display">
                 {number(values[selected])}<T color={colors.muted}> {unit}</T>
               </T>
+              {metric === 'Steps' && (
+                <T color={colors.muted}>
+                  {weight.distance(Math.round(stepsKm(values[selected], profile.cm) * 10) / 10)}, about {number(walked[dayKey(days[selected])] ?? 0)} kcal of walking
+                </T>
+              )}
             </View>
             <BarChart color={data[series[metric]]} selected={selected} onSelect={setSelected} bars={days.map((d, i) => ({
               label: d.toLocaleDateString('en', { weekday: 'short' }), value: values[i],
               description: `${d.toLocaleDateString('en', { weekday: 'long' })}, ${number(values[i])} ${unit}`,
             }))} />
+            {metric === 'Steps' && <WalkingNote />}
           </Card>
           <Card style={{ paddingVertical: space.sm }}>
             {rows.map(([label, value], i) => (

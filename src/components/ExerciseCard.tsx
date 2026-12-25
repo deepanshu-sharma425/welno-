@@ -5,7 +5,9 @@ import { router } from 'expo-router';
 import { syncSoon } from '@/lib/api';
 import { describePart, describeSet, duration, shortDate, useWeight } from '@/lib/format';
 import { celebrate, complete, remove, success, tap } from '@/lib/haptics';
-import { nextStep, suggestPart } from '@/lib/progression';
+import { activeKcal, hasIncline, hasPace, speedOf } from '@/lib/calories';
+import { isPair } from '@/lib/moves';
+import { nextStep, suggestPart, withTime } from '@/lib/progression';
 import { bestsIn, lastTime, recordsBySet, type SetRecord } from '@/lib/records';
 import { logDrop, logSet, removeExercise, undoSet, useStore } from '@/lib/store';
 import { nextDrop, type ExerciseLog, type Muscle, type Part } from '@/lib/training';
@@ -14,7 +16,7 @@ import { ExercisePhoto } from './ExercisePhoto';
 import { SorePrompt } from './RateMuscle';
 import { Button, IconButton, Stepper, T } from './ui';
 
-const same = (a: Part, b: Part) => a.reps === b.reps && a.kg === b.kg && a.seconds === b.seconds;
+const same = (a: Part, b: Part) => a.reps === b.reps && a.kg === b.kg && a.seconds === b.seconds && a.km === b.km && a.incline === b.incline;
 
 export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, onToggle, onRecord }: {
   exercise: ExerciseLog; open: boolean; /** The muscle to ask about soreness, if this is the place to. */ sore?: Muscle; onToggle: (name: string) => void; onRecord: (record: SetRecord & { name: string }) => void;
@@ -99,10 +101,10 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
                 <View key={i} style={[styles.set, i > 0 && styles.divider]}>
                   <T variant="label" color={colors.onPanelMuted} style={{ width: 20 }}>{i + 1}</T>
                   <View style={{ flex: 1 }}>
-                    {done && <T variant="label" color={colors.onPanel}>{describeSet(done, weight.show)}</T>}
+                    {done && <T variant="label" color={colors.onPanel}>{describeSet(done, weight)}</T>}
                     {(before || !done) && (
                       <T variant="small" color={colors.onPanelMuted}>
-                        {before ? `Last time ${describeSet(before, weight.show)}` : `Plan ${describePart(planned, weight.show)}`}
+                        {before ? `Last time ${describeSet(before, weight)}` : `Plan ${describePart(planned, weight)}`}
                       </T>
                     )}
                   </View>
@@ -123,11 +125,14 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
             })}
           </View>
           {timed ? (
-            <Stepper dark label="Time" value={duration(part.seconds)} atMin={part.seconds <= 15}
-              onStep={(d) => setPart((p) => ({ ...p, seconds: Math.max(15, p.seconds + d * secondStep) }))} />
+            <>
+              <Stepper dark label="Time" value={duration(part.seconds)} atMin={part.seconds <= 15}
+                onStep={(d) => setPart((p) => withTime(p, Math.max(15, p.seconds + d * secondStep)))} />
+              {hasPace(exercise) && <Pace exercise={exercise} part={part} onChange={setPart} />}
+            </>
           ) : (
             <>
-              <Stepper dark label="Weight" value={part.kg ? weight.show(part.kg) : 'Body'} atMin={part.kg <= 0}
+              <Stepper dark label={isPair(name) ? 'Weight in each hand' : 'Weight'} value={part.kg ? weight.show(part.kg) : 'Body'} atMin={part.kg <= 0}
                 onStep={(d) => setPart((p) => ({ ...p, kg: weight.step(p.kg, d) }))} />
               <Stepper dark label="Reps" value={String(part.reps)} atMin={part.reps <= 1}
                 onStep={(d) => setPart((p) => ({ ...p, reps: Math.max(1, p.reps + d) }))} />
@@ -148,6 +153,37 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
     </View>
   );
 });
+
+/** Speed and slope for a walk or run. With them, and body weight, the calories no longer depend on a guess at the effort. */
+function Pace({ exercise, part, onChange }: { exercise: ExerciseLog; part: Part; onChange: (change: (p: Part) => Part) => void }) {
+  const { colors } = useTheme();
+  const weight = useWeight();
+  const kg = useStore((s) => s.profile.kg);
+  const cm = useStore((s) => s.profile.cm);
+  const kmh = speedOf(part);
+  const incline = part.incline ?? 0;
+  const start = /^walking/i.test(exercise.name) ? 5 : 8;
+  const kcal = kmh ? activeKcal({ exercises: [{ ...exercise, sets: [{ parts: [part] }] }], seconds: part.seconds, effort: 6 }, { kg, cm }) : 0;
+  return (
+    <>
+      <Stepper dark label="Speed" value={kmh ? weight.speed(kmh) : 'Not set'} atMin={!kmh}
+        onStep={(d) => onChange((p) => {
+          const next = speedOf(p) ? weight.speedStep(speedOf(p), d) : weight.speedStep(start, 0);
+          const { km: _, incline: slope, ...rest } = p;
+          // Below a slow stroll means "not set" again.
+          return next < 1.5 ? rest : { ...rest, km: (Math.min(next, 25) * p.seconds) / 3600, ...(slope && { incline: slope }) };
+        })} />
+      {kmh > 0 && hasIncline(exercise.name) && (
+        <Stepper dark label="Incline" value={`${incline}%`} atMin={incline <= 0}
+          onStep={(d) => onChange((p) => ({ ...p, incline: Math.min(Math.max((p.incline ?? 0) + d, 0), 30) }))} />
+      )}
+      <T variant="small" color={colors.onPanelMuted}>
+        {kmh ? `${weight.distance(part.km ?? 0)}. Burns about ${kcal} kcal at your weight of ${weight.show(kg)}.`
+          : 'Set your speed and the calories come from it and your weight, not from how hard it felt.'}
+      </T>
+    </>
+  );
+}
 
 /** What last time means for today, in one line. */
 function Advice({ last, at, first, target }: { last: ExerciseLog; at: number; first: Part; target: Part }) {

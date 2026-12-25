@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { tap, tick } from '@/lib/haptics';
 import { makeStyles, space, useTheme } from '@/theme';
 import { IconButton, T } from './ui';
@@ -28,6 +28,7 @@ type Props = {
 /** A dial to flick through, with a light tick at every mark. */
 export function Ruler({ label, count, every, value, format, mark, onChange, live = false, buttons = [`Less ${label.toLowerCase()}`, `More ${label.toLowerCase()}`] }: Props) {
   const { colors } = useTheme();
+  const { width: screen } = useWindowDimensions();
   const styles = useStyles();
   const scroller = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -90,7 +91,7 @@ export function Ruler({ label, count, every, value, format, mark, onChange, live
         <IconButton name="remove" label={buttons[0]} bg={colors.bg} disabled={shown <= 0} onPress={() => nudge(-1)} />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <T variant="small" color={colors.muted}>{label}</T>
-          <T variant="title" numberOfLines={1}>{format(shown)}</T>
+          <T variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(32, screen / 12) }}>{format(shown)}</T>
         </View>
         <IconButton name="add" label={buttons[1]} bg={colors.bg} disabled={shown >= count - 1} onPress={() => nudge(1)} />
       </View>

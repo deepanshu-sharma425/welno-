@@ -19,14 +19,14 @@ const MuscleShape = memo(function MuscleShape({ d, fill }: { d: string[]; fill: 
 });
 
 const Figure = ({ shapes, viewBox, heat }: { shapes: Shape[]; viewBox: string; heat: Heat }) => {
-  const { colors, heat: heat_ } = useTheme();
+  const { colors, heat: colorOf } = useTheme();
   return (
-  <Svg viewBox={viewBox} style={styles.figure}>
-    {shapes.map(({ slug, d }) => (
-      <MuscleShape key={slug} d={d} fill={slug === 'hair' ? colors.muted : heat_(heat[slug === 'obliques' ? 'abs' : (slug as Muscle)] ?? 0)} />
-    ))}
-  </Svg>
-);
+    <Svg viewBox={viewBox} style={styles.figure}>
+      {shapes.map(({ slug, d }) => (
+        <MuscleShape key={slug} d={d} fill={slug === 'hair' ? colors.muted : colorOf(heat[slug === 'obliques' ? 'abs' : (slug as Muscle)] ?? 0)} />
+      ))}
+    </Svg>
+  );
 };
 
 /** Front and back body map. Colours ease to the new values whenever `heat` changes. */

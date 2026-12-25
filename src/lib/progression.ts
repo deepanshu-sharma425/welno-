@@ -1,6 +1,12 @@
 // When to add weight. Pure, so it can be tested in Node.
 import type { ExerciseLog, Part } from './training.ts';
 
+/** The same part for a different time: the speed and slope stay, so the distance changes. */
+export function withTime(p: Part, seconds: number): Part {
+  if (!p.km || !p.seconds) return { ...p, seconds };
+  return { ...p, seconds, km: (p.km * seconds) / p.seconds };
+}
+
 export type Step = { kind: 'weight' | 'reps' | 'time'; by: number };
 
 /**
@@ -39,7 +45,7 @@ export function suggestPart(index: number, target: Part, last: ExerciseLog | nul
   if (!last || !before) return { reps: target.reps, kg: target.kg, seconds: target.seconds };
   if (target.seconds > 0) {
     if (!before.seconds) return { reps: 0, kg: 0, seconds: target.seconds };
-    return { reps: 0, kg: 0, seconds: before.seconds + (nextStep(last)?.by ?? 0) };
+    return { ...withTime(before, before.seconds + (nextStep(last)?.by ?? 0)), reps: 0, kg: 0 };
   }
   // The plan now asks for more reps than last time, so the same weight would be too much. Keep the effort equal (Epley).
   if (before.kg > 0 && target.reps > last.target.reps && last.target.reps > 0) {

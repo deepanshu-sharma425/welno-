@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Rings } from '@/components/Rings';
 import { RoutineRow, SessionRow } from '@/components/rows';
 import { Dashboard } from '@/components/Dashboard';
-import { StreakCard } from '@/components/StreakCard';
+import { StreakBadge, StreakCard } from '@/components/StreakCard';
 import { FoodSummary } from '@/components/FoodSummary';
 import { StepsCard } from '@/components/StepsCard';
 import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
@@ -51,11 +51,14 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <View>
-        <T variant="title">{isToday ? 'Today' : new Date(`${selected}T12:00`).toLocaleDateString('en', { weekday: 'long' })}</T>
-        <T color={colors.muted}>
-          {new Date(`${selected}T12:00`).toLocaleDateString('en', { month: 'long', day: 'numeric' })}
-        </T>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <T variant="title" numberOfLines={1} adjustsFontSizeToFit>{isToday ? 'Today' : new Date(`${selected}T12:00`).toLocaleDateString('en', { weekday: 'long' })}</T>
+          <T color={colors.muted}>
+            {new Date(`${selected}T12:00`).toLocaleDateString('en', { month: 'long', day: 'numeric' })}
+          </T>
+        </View>
+        <StreakBadge />
       </View>
 
       <View style={styles.week}>
@@ -155,12 +158,12 @@ export default function HomeScreen() {
 const Legend = ({ color, value, label }: { color: string; value: string; label: string }) => {
   const { colors } = useTheme();
   return (
-  <View style={{ flex: 1, alignItems: 'center' }}>
-    <View style={{ width: 12, height: 12, borderRadius: 6, marginBottom: space.xs, backgroundColor: color }} />
-    <T variant="heading" color={colors.onPanel}>{value}</T>
-    <T variant="small" color={colors.onPanelMuted}>{label}</T>
-  </View>
-);
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <View style={{ width: 12, height: 12, borderRadius: 6, marginBottom: space.xs, backgroundColor: color }} />
+      <T variant="heading" color={colors.onPanel}>{value}</T>
+      <T variant="small" color={colors.onPanelMuted}>{label}</T>
+    </View>
+  );
 };
 
 const useStyles = makeStyles(({ colors }) => ({

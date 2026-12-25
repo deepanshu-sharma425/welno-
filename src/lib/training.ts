@@ -9,7 +9,11 @@ export type Kind = 'reps' | 'cardio' | 'stretch';
 export type Category = 'Strength' | 'Cardio' | 'Mobility';
 
 /** One continuous effort. Timed work uses seconds; everything else uses reps and kg. */
-export type Part = { reps: number; kg: number; seconds: number };
+export type Part = {
+  reps: number; kg: number; seconds: number;
+  /** Distance and treadmill slope in percent, for walks and runs where they were given. */
+  km?: number; incline?: number;
+};
 /** A set. More than one part means a drop set: the same set carried on with less weight. */
 export type SetEntry = { parts: Part[] };
 export type ExerciseLog = {
@@ -189,8 +193,9 @@ export const hottest = (heat: Heat, n = 3) =>
     .map(([m]) => muscleNames[m]);
 
 export const setCount = (exercises: ExerciseLog[]) => exercises.reduce((n, e) => n + e.sets.length, 0);
-export const volumeKg = (exercises: ExerciseLog[]) =>
-  Math.round(exercises.reduce((n, e) => n + e.sets.reduce((k, s) => k + s.parts.reduce((p, x) => p + x.reps * x.kg, 0), 0), 0));
+export const liftedIn = (exercises: ExerciseLog[]) =>
+  exercises.reduce((n, e) => n + e.sets.reduce((k, s) => k + s.parts.reduce((p, x) => p + x.reps * x.kg, 0), 0), 0);
+export const volumeKg = (exercises: ExerciseLog[]) => Math.round(liftedIn(exercises));
 
 export const dayKey = (t: number | Date) => {
   const d = new Date(t);
@@ -229,7 +234,7 @@ export function gymWeek(sessions: Session[], target: number, today = new Date())
 }
 
 /** Estimated one-rep max (Epley). Unreliable past about 12 reps, so longer sets are ignored. */
-export const oneRepMax = (p: Part) => (p.kg > 0 && p.reps > 0 && p.reps <= 12 ? p.kg * (1 + p.reps / 30) : 0);
+export const oneRepMax = (p: Part) => (p.kg > 0 && p.reps > 0 && p.reps <= 12 ? p.kg * (p.reps === 1 ? 1 : 1 + p.reps / 30) : 0);
 
 export type Best = { name: string; kg: number; reps: number; max: number };
 

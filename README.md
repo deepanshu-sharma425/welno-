@@ -51,7 +51,7 @@
 
 **Train**
 
-- Log sets, drop sets, holds and cardio from 897 exercises, nearly all with written steps and a picture of the start and end positions.
+- Log sets, drop sets, holds, and walks and runs with their speed and slope, from 897 exercises, nearly all with written steps and a clear 3D picture of the start and end positions, with the muscles it works in red.
 - The rest timer starts itself, picks a rest that suits the exercise, and can alert you while the phone is locked.
 - Each exercise shows what you did last time and when to go up in weight. A new record gets a cheer.
 - Start from 8 ready-made plans, make your own routines, or let the app build a workout from your time, your equipment and the muscles that have recovered.
@@ -75,13 +75,15 @@
 **See progress**
 
 - After two weeks of food and weight logs, the app works out what you really burn in a day.
+- Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week.
+- Your streak of weeks sits in the top corner of Home.
 - Three 3D models change as you train: a body that lights up where you worked, a barbell loaded with the plates you lifted, and a trophy that fills.
-- Weight history with a target, records for every exercise, weekly streaks and comparisons with last week.
+- Weight history with a target, records for every exercise and comparisons with last week.
 
 **Make it yours**
 
 - Vibrations for taps, dials, finished sets and records, with an off switch in Settings.
-- Light and dark, six colours, dot lettering on or off, metric or imperial.
+- Light and dark, six colours, metric or imperial.
 - Works without a connection: what you log is saved on the phone first and backed up later.
 
 ## More screenshots
@@ -160,7 +162,9 @@ These are estimates, not medical advice. All of this maths runs on the phone.
 
 | Number | How | Based on |
 | --- | --- | --- |
-| Calories in a workout | Energy cost of each exercise × body weight × time, minus what you’d burn resting | 2024 Adult Compendium of Physical Activities |
+| Calories from lifting | The weight, and your own body where it moves, × how far it travels × reps, divided by how efficient muscles are, plus being on your feet between sets | Sets measured in a lab by Scott et al. (2014) |
+| Calories from cardio | Speed, slope and time × body weight. Without a speed, the exercise and how hard it felt | 2024 Adult Compendium of Physical Activities, ACSM for slopes |
+| Calories from daily steps | Distance × what you weighed that day | The middle of three published walking costs |
 | Resting calories | From weight, height, age and sex | Mifflin-St Jeor equation |
 | Real daily burn | Average eaten, minus the weight trend turned into calories | 7,700 kcal for each kg gained or lost |
 | Daily food goals | Your burn, adjusted for your goal | The real daily burn when there is one, otherwise an activity estimate |
@@ -168,6 +172,9 @@ These are estimates, not medical advice. All of this maths runs on the phone.
 | Number of sets next time | Your ratings for pump, work and soreness | A muscle that is still sore never gets more |
 | Muscle recovery | Hard sets, then up to 24 to 72 hours depending on the muscle | Typical recovery times |
 | Best lift | Weight and reps of the best set, up to 12 reps | Epley formula |
+| Strength over time | Average change in the best lift, over every lift done on more than one day | The best of four weeks, so one light day changes nothing |
+
+**Workout calories** are what you burned on top of resting, so a heavier person burns more doing the same thing: a 30-minute walk at 5.5 km/h up a 2% slope is about 130 kcal at 60 kg and 216 kcal at 100 kg. The tests compare the lifting method with 40 sets measured in a lab, where the totals agree within 5% and half the single sets within 20%, and with [an equation made from 52 people’s whole gym sessions](https://pubmed.ncbi.nlm.nih.gov/30768553/), where it stays inside that equation’s own error. Lifting burns less than many apps say: those people averaged 134 kcal a session.
 
 **The real daily burn** needs at least 14 days between the first and last weigh-in, 5 weigh-ins, and food logged on 7 days out of 10. It uses a trend line through every weigh-in, because one salty dinner can move the scale by a kilo.
 
@@ -335,7 +342,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-117 tests cover the calorie, food, recovery, progression and record maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+133 tests cover the calorie, food, recovery, progression, record and graph maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 
@@ -363,9 +370,9 @@ The app’s own privacy policy is at `/privacy`, in [`privacy.tsx`](src/app/priv
 
 ## Sources and thanks
 
-- Exercises and written steps: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain. The pictures are our own, drawn by [`scripts/dummy`](scripts/dummy).
+- Exercises and written steps: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain. The pictures are our own, rendered in 3D by [`scripts/pictures`](scripts/pictures).
 - Foods: [USDA FoodData Central](https://fdc.nal.usda.gov), SR Legacy, public domain. Indian foods were written by hand and checked against published ranges.
-- Energy costs: [2024 Adult Compendium of Physical Activities](https://pacompendium.com).
-- Fonts: [Doto](https://fonts.google.com/specimen/Doto) and [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk).
-- 3D body: shaped from the [MakeHuman](https://static.makehumancommunity.org) base figure, CC0, by [`scripts/build-body.py`](scripts/build-body.py). The muscles on it are our own.
+- Energy costs: [2024 Adult Compendium of Physical Activities](https://pacompendium.com), [Scott et al. 2014](https://wnus.usz.edu.pl/cejssm/file/article/download/175.pdf) for single sets, [Lytle et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30768553/) for whole sessions, and the ACSM and Pandolf walking equations as listed by [Looney et al. 2018](https://academic.oup.com/milmed/article/183/9-10/e357/5025891).
+- Font: Apple’s own San Francisco on iPhones and Macs, and [Inter](https://rsms.me/inter/) everywhere else, under the SIL Open Font License.
+- 3D body, in the app and in the pictures: shaped from the [MakeHuman](https://static.makehumancommunity.org) base figure, CC0, by [`scripts/build-body.py`](scripts/build-body.py). The muscles on it are our own.
 - Flat body map: [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter).

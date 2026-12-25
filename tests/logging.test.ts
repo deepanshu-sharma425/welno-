@@ -77,8 +77,9 @@ test('a workout lists the best record for each exercise', () => {
   assert.deepEqual(maxes.map((m) => Math.round(m.max * 10) / 10), [50.7, 57]);
 });
 
-function sqlite(): SetLog {
+function sqlite(before = ''): SetLog {
   const db = new DatabaseSync(':memory:');
+  if (before) db.exec(before);
   const api: Database = {
     execSync: (sql) => db.exec(sql),
     runSync: (sql, params) => db.prepare(sql).run(...params),
@@ -97,7 +98,7 @@ function web(): SetLog {
 }
 
 const push = { id: 'w1', title: 'Push', startedAt: now };
-for (const [kind, open] of [['SQLite', sqlite], ['browser', web]] as const) {
+for (const [kind, open] of [['SQLite', () => sqlite()], ['browser', web]] as const) {
   describe(`${kind} set log`, () => {
     test('saves each set and gives it back, drops included', () => {
       const s = open();
@@ -107,6 +108,16 @@ for (const [kind, open] of [['SQLite', sqlite], ['browser', web]] as const) {
       assert.equal(s.waiting(), 3);
       assert.deepEqual(setsFrom(s.rows('w1')).get('Bench'), sets);
       assert.deepEqual(s.rows('other'), []);
+    });
+
+    test('keeps the speed and slope of a run', () => {
+      const s = open();
+      const run = [set({ ...p(0, 0, 1800), km: 4.5, incline: 2 }), set(p(0, 0, 600))];
+      s.save(push, 'Running, Treadmill', run, 1);
+      assert.deepEqual(setsFrom(s.rows('w1')).get('Running, Treadmill'), run);
+      s.sent(s.pending(100));
+      s.save(push, 'Running, Treadmill', [set({ ...p(0, 0, 1800), km: 5, incline: 2 }), run[1]], 2);
+      assert.equal(s.waiting(), 1, 'a new speed is a change');
     });
 
     test('sends only what is new, and nothing twice', () => {
@@ -157,3 +168,17 @@ for (const [kind, open] of [['SQLite', sqlite], ['browser', web]] as const) {
     });
   });
 }
+
+test('a set log from an older version of the app is kept and extended', () => {
+  const s = sqlite(`
+    create table sets (
+      id text primary key, workout_id text not null, title text not null, started_at integer not null,
+      exercise text not null, set_no integer not null, part_no integer not null,
+      reps integer not null, kg real not null, seconds integer not null,
+      changed_at integer not null, deleted integer not null default 0, sent integer not null default 0
+    );
+    insert into sets values ('w1/Bench/1/1', 'w1', 'Push', 1, 'Bench', 1, 1, 8, 40, 0, 5, 0, 0);`);
+  assert.deepEqual(setsFrom(s.rows('w1')).get('Bench'), [set(p(8, 40))]);
+  s.save(push, 'Walking, Outdoor', [set({ ...p(0, 0, 600), km: 1 })], 6);
+  assert.deepEqual(setsFrom(s.rows('w1')).get('Walking, Outdoor'), [set({ ...p(0, 0, 600), km: 1 })]);
+});

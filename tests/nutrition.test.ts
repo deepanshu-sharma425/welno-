@@ -73,12 +73,13 @@ test('reads a typed Indian meal', () => {
 });
 
 test('soya chunks and dahi add up to the label values', () => {
-  const [first] = starters;
+  const meals = starters();
+  const [first] = meals;
   const sum = mealTotal(first.items);
   assert.equal(Math.round(sum.kcal), 467);
   assert.equal(Math.round(sum.protein), 59);
   assert.equal(nameMeal(first.items), 'Soya chunks and Dahi');
-  assert.ok(starters.every((m, i) => m.items.length === starterMeals[i][1].split('+').length), 'every starter meal is read in full');
+  assert.ok(meals.every((m, i) => m.items.length === starterMeals[i][1].split('+').length), 'every starter meal is read in full');
 });
 
 test('Indian food values are consistent', () => {

@@ -1,8 +1,10 @@
+import { speedOf } from './calories';
 import { nextStep } from './progression';
 import { useStore, type Profile } from './store';
 import type { ExerciseLog, Part, SetEntry } from './training';
 
 const LB = 2.20462;
+const MILE = 1.609344;
 export const number = (n: number, digits = 0) => n.toLocaleString('en', { maximumFractionDigits: digits });
 
 export const useWeight = () => weightIn(useStore((s) => s.profile.units));
@@ -19,6 +21,10 @@ export function weightIn(units: Profile['units']) {
     per: (perKg: number) => Number((metric ? perKg : perKg / LB).toPrecision(2)),
     /** One press of a weight stepper, in kg. */
     step: (kg: number, dir: 1 | -1) => (metric ? Math.max(0, kg + dir * 2.5) : Math.max(0, (Math.round((kg * LB) / 5) + dir) * 5) / LB),
+    distance: (km: number) => (metric ? `${number(km, 2)} km` : `${number(km / MILE, 2)} miles`),
+    speed: (kmh: number) => (metric ? `${number(kmh, 1)} km/h` : `${number(kmh / MILE, 1)} mph`),
+    /** One press of a speed stepper, half a km/h or mph, in km/h. 0 gives the nearest step. */
+    speedStep: (kmh: number, dir: 1 | -1 | 0) => ((Math.round((kmh * 2) / (metric ? 1 : MILE)) + dir) / 2) * (metric ? 1 : MILE),
   };
 }
 
@@ -28,9 +34,12 @@ export const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
-export const describePart = (p: Part, weight: (kg: number) => string) =>
-  (p.seconds ? duration(p.seconds) : p.kg ? `${p.reps} × ${weight(p.kg)}` : `${p.reps} reps`);
-export const describeSet = (s: SetEntry, weight: (kg: number) => string) => s.parts.map((p) => describePart(p, weight)).join(', then ');
+export const describePart = (p: Part, w: Weight) => {
+  if (!p.seconds) return p.kg ? `${p.reps} × ${w.show(p.kg)}` : `${p.reps} reps`;
+  const kmh = speedOf(p);
+  return `${duration(p.seconds)}${kmh ? ` at ${w.speed(kmh)}` : ''}${p.incline ? `, ${number(p.incline, 1)}% incline` : ''}`;
+};
+export const describeSet = (s: SetEntry, weight: Weight) => s.parts.map((p) => describePart(p, weight)).join(', then ');
 /** What to change next time. Null when the target wasn't reached, so the same numbers are worth repeating. */
 export function describeNext(e: ExerciseLog, w: Weight): string | null {
   const step = nextStep(e);
