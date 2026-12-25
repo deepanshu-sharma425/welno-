@@ -1,0 +1,36 @@
+# Makes an unsigned iPhone file (.ipa) without an Apple developer account.
+# It must be signed with an Apple ID while installing, for example with Sideloadly.
+build:
+  name: Unsigned iPhone file
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/resolve_build_config
+    - eas/prebuild
+    - run:
+        name: Install pods
+        working_directory: ./ios
+        command: pod install
+    - run:
+        name: Build the app without signing
+        working_directory: ./ios
+        command: |
+          set -eo pipefail
+          xcodebuild build -workspace Welno.xcworkspace -scheme Welno -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO | xcpretty
+    - run:
+        name: Pack the .ipa
+        working_directory: ./ios
+        command: |
+          set -e
+          test -f build/Build/Products/Release-iphoneos/Welno.app/main.jsbundle
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Welno.app Payload/
+          zip -qry Welno.ipa Payload
+          ls -lh Welno.ipa
+    - eas/upload_artifact:
+        name: Upload the .ipa
+        inputs:
+          type: application-archive
+          path: ios/Welno.ipa

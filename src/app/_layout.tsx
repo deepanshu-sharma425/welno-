@@ -8,7 +8,8 @@ import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AppState, useColorScheme, View } from 'react-native';
-import { checkSession } from '@/lib/account';
+import { Opening } from '@/components/Opening';
+import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
 import { sync, syncNow } from '@/lib/api';
 import { restOver } from '@/lib/haptics';
 import { setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
@@ -20,7 +21,6 @@ import { getTheme, ThemeContext } from '@/theme';
 export const unstable_settings = { anchor: '(tabs)' };
 
 const never = () => () => {};
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Ends each rest on time wherever the person is in the app, and keeps the notification in step with the timer. */
 function useRestTimer() {
@@ -49,6 +49,7 @@ export default function RootLayout() {
   const look = useStore((s) => s.look);
   const theme = getTheme(look, systemDark);
   const account = useStore((s) => s.account);
+  const opening = useOpening();
   useRestTimer();
   const ready = useStore((s) => s.profile.ready);
   // With nobody logged in here, ask the server first: a Google login may have just come back.
@@ -58,8 +59,11 @@ export default function RootLayout() {
     void refreshSteps();
     const session = checkSession();
     void session.then(sync);
-    // Don't keep anyone waiting on a slow connection.
-    void Promise.race([session, wait(6000)]).then(() => setChecked(true));
+    // Don't keep a new visitor waiting on a slow connection. Someone back from Google is logging in, so never send them to the start.
+    void Promise.race([session, wait(backFromGoogle ? 25_000 : 4_000)]).then(() => {
+      if (backFromGoogle && !get().account) window.location.replace('/account?failed=google');
+      else setChecked(true);
+    });
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active') return;
       void refreshSteps();
@@ -84,7 +88,10 @@ export default function RootLayout() {
     return { ...base, colors: { ...base.colors, background: colors.bg, primary: colors.ink, text: colors.ink } };
   }, [colors, isDark]);
 
-  if (!hydrated || (!loaded && !error) || (!account && !checked)) return <View style={{ flex: 1, backgroundColor: hydrated ? colors.bg : undefined }} />;
+  if (!hydrated) return <View style={{ flex: 1 }} />;
+  if ((!loaded && !error) || (!account && !checked)) {
+    return <ThemeContext value={theme}><Opening text={backFromGoogle || opening ? 'Logging you in…' : undefined} /></ThemeContext>;
+  }
 
   return (
     <ThemeContext value={theme}>
@@ -121,6 +128,7 @@ export default function RootLayout() {
             <Stack.Screen name="workout/[id]" />
           </Stack.Protected>
         </Stack>
+        {opening && <Opening text="Logging you in…" />}
       </ThemeProvider>
     </ThemeContext>
   );

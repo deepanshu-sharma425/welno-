@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
@@ -9,6 +9,10 @@ import { get } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const modes = ['Log in', 'Sign up'] as const;
+const googleProblems: Record<string, string> = {
+  account_not_linked: 'This email already has a password account. Log in with your password. You can then connect Google in Settings and use both.',
+  access_denied: 'You cancelled the Google login. Try again, or use your email.',
+};
 
 export default function AccountScreen() {
   const { colors } = useTheme();
@@ -22,13 +26,19 @@ export default function AccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => {
     if (!params.failed && !params.error) return '';
-    return params.error === 'account_not_linked'
-      ? 'This email already has a password account. Log in with the password instead.'
-      : 'Google login didn’t finish. Try again.';
+    return googleProblems[params.error ?? ''] ?? 'Google login didn’t finish. It can stop if the page is reloaded. Tap Continue with Google to try again.';
   });
   const [again] = useState(() => get().account !== null);
   const joining = mode === 'Sign up';
   const close = () => (router.canGoBack() ? router.back() : router.replace(get().account ? '/profile' : '/welcome'));
+
+  // The browser's Back button, pressed on Google's page, brings this page back just as it was left: busy.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const back = () => setBusy(false);
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
 
   const refuse = (problem: string) => {
     fail();

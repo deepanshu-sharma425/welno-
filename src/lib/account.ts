@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { pull, sync } from './api';
 import { authClient } from './auth-client';
@@ -19,17 +20,37 @@ function explain(error: AuthError) {
   return messages[error?.code ?? ''] ?? 'Couldn’t reach the server. Check your connection and try again.';
 }
 
+export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+let opening = false;
+const watchers = new Set<() => void>();
+function setOpening(now: boolean) {
+  opening = now;
+  watchers.forEach((fn) => fn());
+}
+/** True while someone has logged in and their data is on its way. */
+export const useOpening = () => useSyncExternalStore((fn) => {
+  watchers.add(fn);
+  return () => void watchers.delete(fn);
+}, () => opening, () => false);
+
 /**
  * Opens an account on this phone. Its data is downloaded before the app lets the person in, so someone
  * returning goes straight to Home instead of through setup again.
  */
 async function adopt({ id, name, email }: Account) {
-  const before = get().account;
-  if (before?.id === id) set({ account: { id, name, email } });
-  // Never mix two people's workouts.
-  else if (before) clearAccountData();
-  await pull().catch(() => set({ needsPull: true }));
-  set({ account: { id, name, email } });
+  setOpening(true);
+  try {
+    const before = get().account;
+    if (before?.id === id) set({ account: { id, name, email } });
+    // Never mix two people's workouts.
+    else if (before) clearAccountData();
+    // On a very slow connection, let them in and finish the download later.
+    await Promise.race([pull(), wait(15_000).then(() => Promise.reject(new Error('Too slow')))]).catch(() => set({ needsPull: true }));
+    set({ account: { id, name, email } });
+  } finally {
+    setOpening(false);
+  }
   void sync();
 }
 
@@ -66,13 +87,46 @@ async function finish(request: () => Promise<{ data: { user: Account } | null; e
   }
 }
 
+const web = Platform.OS === 'web';
+const LEFT = 'fitness.left-for-google';
+function cameBack() {
+  if (!web || typeof window === 'undefined') return false;
+  const left = sessionStorage.getItem(LEFT) !== null;
+  sessionStorage.removeItem(LEFT);
+  return left && window.location.pathname === '/'; // Problems come back to /account instead.
+}
+/** Google has just sent the browser back, so a login is on its way. */
+export const backFromGoogle = cameBack();
+
 export async function logInWithGoogle() {
   try {
+    if (web) sessionStorage.setItem(LEFT, '1');
     const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/', errorCallbackURL: '/account?failed=google' });
     if (error) return explain(error);
-    if (Platform.OS === 'web') return null; // The page is on its way to Google.
+    if (web) return null; // The page is on its way to Google.
     await checkSession();
-    return get().account && !get().account?.expired ? null : 'Google login didn’t finish. Try again, or log in with your password.';
+    return get().account && !get().account?.expired ? null : 'Google login didn’t finish. Try again. If you signed up with a password, log in with that.';
+  } catch {
+    return explain(null);
+  }
+}
+
+/** Whether this account can log in with Google, or null when offline. */
+export async function hasGoogle(): Promise<boolean | null> {
+  try {
+    const { data } = await authClient.listAccounts();
+    return data?.some((a) => a.providerId === 'google') ?? null;
+  } catch {
+    return null;
+  }
+}
+/** Adds Google to the account that is logged in. */
+export async function connectGoogle() {
+  try {
+    const { error } = await authClient.linkSocial({ provider: 'google', callbackURL: '/settings', errorCallbackURL: '/settings' });
+    if (error) return explain(error);
+    if (web) return null;
+    return (await hasGoogle()) ? null : 'Google wasn’t connected. Choose the Google account with the same email.';
   } catch {
     return explain(null);
   }

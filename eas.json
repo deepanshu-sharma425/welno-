@@ -10,6 +10,13 @@
         "buildType": "apk"
       }
     },
+    "iphone-file": {
+      "environment": "preview",
+      "ios": {
+        "withoutCredentials": true,
+        "config": "iphone-file.yml"
+      }
+    },
     "development": {
       "developmentClient": true,
       "distribution": "internal"

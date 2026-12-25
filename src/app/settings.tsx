@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { AboutYou } from '@/components/AboutYou';
 import { AlertPrompt } from '@/components/AlertPrompt';
 import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LookPicker, onOff } from '@/components/choices';
+import { ConnectGoogle } from '@/components/ConnectGoogle';
 import { LogOut } from '@/components/LogOut';
 import { Button, Card, IconButton, Screen, Segments, Stepper, T } from '@/components/ui';
 import { number } from '@/lib/format';
@@ -63,6 +64,7 @@ export default function SettingsScreen() {
       <FoodGoals />
       <Section title="Account">
         <T color={colors.muted}>{email}</T>
+        <ConnectGoogle />
         <LogOut bg={colors.surface} />
       </Section>
     </Screen>
