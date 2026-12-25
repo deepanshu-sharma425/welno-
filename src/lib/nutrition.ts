@@ -28,6 +28,13 @@ export function total(entries: FoodEntry[]): Macros {
   return sum;
 }
 
+/** Where a day's calories stand. Counted from the rounded numbers people see, so they always add up. */
+export function calorieState(eaten: number, goal: number) {
+  const left = Math.round(goal) - Math.round(eaten);
+  const level = left < 0 ? 'over' : left <= goal * 0.1 ? 'close' : 'good';
+  return { level, left, over: Math.max(-left, 0), percent: Math.round((Math.max(-left, 0) / goal) * 100) } as const;
+}
+
 export const mealAt = (hour: number): Meal =>
   hour >= 4 && hour < 11 ? 'Breakfast' : hour >= 11 && hour < 16 ? 'Lunch' : hour >= 18 && hour < 23 ? 'Dinner' : 'Snacks';
 

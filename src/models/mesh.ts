@@ -219,6 +219,49 @@ export class Shape {
     this.weave(3, 9);
   }
 
+  /** Raised lettering. `place` says where on the model a spot of the text goes, and `lift` how far it stands out. */
+  print(strokes: (readonly [x: number, y: number])[][], half: number, lift: number, place: (x: number, y: number, up: number) => Vec) {
+    // Across a stroke: how far out, how high, and how much it faces up. The edges slope.
+    const profile = [[-1, 0, 0.3], [-0.8, 1, 1], [0.8, 1, 1], [1, 0, 0.3]];
+    const step = 1e-4;
+    const towards = (from: Vec, to: Vec): Vec => {
+      const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+      const l = Math.hypot(d[0], d[1], d[2]);
+      return [d[0] / l, d[1] / l, d[2] / l];
+    };
+    for (const points of strokes) {
+      const last = points.length - 1;
+      const loop = Math.hypot(points[0][0] - points[last][0], points[0][1] - points[last][1]) < 1e-6;
+      // `end` is -1 or 1 where a stroke slopes down to its start or its end.
+      const row = (x: number, y: number, tx: number, ty: number, end: number) => {
+        const here = place(x, y, 0);
+        const up = towards(here, place(x, y, step));
+        const side = towards(here, place(x - ty * step, y + tx * step, 0));
+        const along = towards(here, place(x + tx * step, y + ty * step, 0));
+        for (const [out, high, flat] of profile) {
+          const [x1, y1, z1] = place(x - ty * out * half, y + tx * out * half, end ? 0 : high * lift);
+          const [facing, other, sign] = end ? [0.3, along, end] : [flat, side, Math.sign(out)];
+          const slope = Math.sqrt(1 - facing * facing) * sign;
+          this.corner(x1, y1, z1, up[0] * facing + other[0] * slope, up[1] * facing + other[1] * slope, up[2] * facing + other[2] * slope, 1);
+        }
+      };
+      let rows = 0;
+      points.forEach(([x, y], i) => {
+        const before = points[i ? i - 1 : loop ? last - 1 : 0];
+        const after = points[i < last ? i + 1 : loop ? 1 : last];
+        const l = Math.hypot(after[0] - before[0], after[1] - before[1]);
+        const [tx, ty] = [(after[0] - before[0]) / l, (after[1] - before[1]) / l];
+        const end = loop ? 0 : i === 0 ? -1 : i === last ? 1 : 0;
+        const inside = half * 0.2 * end;
+        if (end < 0) row(x, y, tx, ty, end);
+        row(x - tx * inside, y - ty * inside, tx, ty, 0);
+        if (end > 0) row(x, y, tx, ty, end);
+        rows += end ? 2 : 1;
+      });
+      this.weave(rows, profile.length);
+    }
+  }
+
   /** One flat triangle. */
   facet(a: Vec, b: Vec, c: Vec) {
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -234,25 +277,9 @@ export class Shape {
   }
 }
 
-/** Letters and numbers made of dots, as in the app's icon and headings. Each row is read from the left. */
-const glyphs: Record<string, string[]> = {
-  0: ['###', '#.#', '#.#', '#.#', '###'], 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['###', '..#', '###', '#..', '###'], 3: ['###', '..#', '.##', '..#', '###'],
-  4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '###', '..#', '###'], 6: ['###', '#..', '###', '#.#', '###'], 7: ['###', '..#', '.#.', '.#.', '.#.'],
-  8: ['###', '#.#', '###', '#.#', '###'], 9: ['###', '#.#', '###', '..#', '###'], '.': ['.', '.', '.', '.', '#'],
-  W: ['#...#', '#...#', '#.#.#', '#.#.#', '.#.#.'], E: ['###', '#..', '##.', '#..', '###'], L: ['#..', '#..', '#..', '#..', '###'], N: ['#..#', '##.#', '#.##', '#..#', '#..#'], O: ['###', '#.#', '#.#', '#.#', '###'],
-};
-/** Where the dots of some text go, with its middle at 0 and dots 1 apart. */
-export function dotted(text: string): [x: number, y: number][] {
-  const dots: [number, number][] = [];
-  let x = 0;
-  for (const letter of text) {
-    const rows = glyphs[letter];
-    rows.forEach((row, r) => [...row].forEach((c, i) => c === '#' && dots.push([x + i, 2 - r])));
-    x += rows[0].length + 1;
-  }
-  const middle = (x - 2) / 2;
-  return dots.map(([a, b]) => [a - middle, b]);
-}
+/** The app's logo: a W made of dots, 1 apart, with its middle at 0. */
+export const logo: [x: number, y: number][] = ['#...#', '#...#', '#.#.#', '#.#.#', '.#.#.']
+  .flatMap((row, r) => [...row].flatMap((c, i): [number, number][] => (c === '#' ? [[i - 2, 2 - r]] : [])));
 
 /** Numbers per speck: x, y, z, part, then which way it faces and how much light reaches it. */
 export const SPECK = 8;

@@ -71,6 +71,7 @@
 - Search 5,943 foods from the USDA and 56 everyday Indian foods, or add your own.
 - Type a meal the way you’d say it, such as `100 g soya chunks + 200 g dahi`.
 - Save meals and log them again with one tap.
+- The day’s calories are green while there’s room, amber in the last tenth, and red once you go over, with how far over you are and which meal was the biggest. You see it before you add a food, too.
 
 **See progress**
 
@@ -85,6 +86,7 @@
 - Vibrations for taps, dials, finished sets and records, with an off switch in Settings.
 - Light and dark, six colours, metric or imperial.
 - Works without a connection: what you log is saved on the phone first and backed up later.
+- Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background.
 
 ## More screenshots
 
@@ -103,7 +105,7 @@
   </tr>
   <tr>
     <td><img src="docs/screenshots/food.png" width="200" alt="Today’s food with calories, protein, carbs and fat"></td>
-    <td><img src="docs/screenshots/burn.png" width="200" alt="What the person really burns in a day and how it was worked out"></td>
+    <td><img src="docs/screenshots/burn.png" width="200" alt="What the person really burns in a day, from their food and weight"></td>
     <td><img src="docs/screenshots/weight.png" width="200" alt="Weight over three months as a graph, with the target as a dotted line"></td>
     <td><img src="docs/screenshots/stats.png" width="200" alt="Strength over three months as a graph, with how much each lift went up"></td>
   </tr>
@@ -114,7 +116,7 @@
     <td align="center">Strength graph</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/muscles.png" width="200" alt="3D body zoomed in on the upper back, lit up by the sets done this week"></td>
+    <td><img src="docs/screenshots/muscles.png" width="200" alt="3D body lit up by the sets done this week"></td>
     <td><img src="docs/screenshots/strength.png" width="200" alt="3D barbell loaded with the person’s heaviest set"></td>
     <td><img src="docs/screenshots/trophy.png" width="200" alt="3D trophy filling up with the total weight lifted"></td>
     <td><img src="docs/screenshots/dark.png" width="200" alt="Home screen in dark mode"></td>
@@ -127,7 +129,7 @@
   </tr>
 </table>
 
-These pictures are from the Android app. The person and the numbers in them are made up.
+These pictures are from the app. The person and the numbers in them are made up.
 
 ## Install it
 
@@ -342,7 +344,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-135 tests cover the calorie, food, recovery, progression, record and graph maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+137 tests cover the calorie, food, recovery, progression, record and graph maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 

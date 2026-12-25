@@ -37,7 +37,6 @@ export function AboutYou({ answered = true, onAnswer }: { answered?: boolean; on
           saveProfile({ sex: v === 'Skip' ? null : (v satisfies Sex) });
           onAnswer?.();
         }} />
-        <T variant="small" color={colors.muted}>The energy formula differs for female and male bodies. Pick what fits yours best, or skip it.</T>
       </View>
     </View>
   );

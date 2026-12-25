@@ -109,9 +109,7 @@ export default function ProgressScreen() {
               )}
               <View style={{ gap: space.xs }}>
                 <T>{loading.side.length ? `Plates on each side: ${loading.side.join(' + ')} ${unit}.` : `Just the ${racks[unit].bar} ${unit} bar.`}</T>
-                <T variant="small" color={colors.muted}>
-                  {findExercise(lift)?.equipment === 'Barbell' ? `Counting a ${racks[unit].bar} ${unit} bar.` : 'You don’t use a barbell for this one. This is how much the weight would be on a bar.'}
-                </T>
+                {findExercise(lift)?.equipment !== 'Barbell' && <T variant="small" color={colors.muted}>Shown as if it were on a bar.</T>}
                 {tops.length > 1 && <Gain by={top.kg - tops[0].kg} />}
               </View>
             </Card>
@@ -129,7 +127,6 @@ export default function ProgressScreen() {
               {Array.from({ length: goal.won }, (_, i) => <Ionicons key={i} name="trophy" size={26} color={colors.accent} />)}
             </View>
           )}
-          <T variant="small" color={colors.muted}>Every rep counts for the weight you lifted. Bodyweight reps aren’t included.</T>
         </Card>
       )}
     </Screen>
@@ -170,7 +167,7 @@ function Muscles({ sets, before = {}, total, current, picked, onPick }: { sets: 
         })}
       </Card>
       <T variant="small" color={colors.muted}>
-        {total} {total === 1 ? 'set' : 'sets'} {current ? 'so far.' : 'in all, against the week before.'} A set that only helps a muscle counts as half.{missed.length > 0 && ` Not trained: ${missed.map((m) => muscleNames[m]).join(', ').toLowerCase()}.`}
+        {total} {total === 1 ? 'set' : 'sets'} {current ? 'so far.' : 'in all, against the week before.'}{missed.length > 0 && ` Not trained: ${missed.map((m) => muscleNames[m]).join(', ').toLowerCase()}.`}
       </T>
     </>
   );

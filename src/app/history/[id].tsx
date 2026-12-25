@@ -7,11 +7,10 @@ import { MuscleRatings } from '@/components/RateMuscle';
 import { Rings } from '@/components/Rings';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
-import { weightOn } from '@/lib/calories';
 import { describeNext, describePart, describeSet, number, useWeight } from '@/lib/format';
 import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
-import { averageKg, dayKey, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
+import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
 import { assess, type Assessment } from '@/ml/coach';
 import { makeStyles, space, useTheme } from '@/theme';
 
@@ -33,8 +32,6 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
   const previous = useMemo(() => previousOf(session, sessions), [session, sessions]);
 
   const records = useMemo(() => sessionRecords(session, sessions), [session, sessions]);
-  const { weights, kg: today } = useStore((s) => s.profile);
-  const kg = weightOn(weights, dayKey(session.startedAt), today);
 
   return (
     <Screen bottomInset>
@@ -94,12 +91,6 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
           </View>
         ))}
       </Card>
-      <T variant="small" color={colors.muted}>
-        The score comes from a small model on your phone, trained on simulated workouts that follow general training
-        guidelines. It can’t see your form, and it isn’t medical advice. Calories are what you burned on top of resting,
-        worked out for a body of {weight.show(kg)}: the weight you lifted and how far it moved, your own body moving with it, and the speed of
-        walks and runs. A heavier body burns more doing the same thing. Expect them to be off by a fifth or so.
-      </T>
     </Screen>
   );
 }
@@ -228,12 +219,9 @@ function Compare({ session, previous }: { session: Session; previous?: Session }
   ];
   return (
     <Card style={{ gap: space.md }}>
-      <View>
-        <T variant="heading">
-          {change === 0 ? 'Same intensity as last time' : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} intense than last time`}
-        </T>
-        <T variant="small" color={colors.muted}>{weighted ? 'Effort multiplied by average weight' : 'Based on how hard it felt'}</T>
-      </View>
+      <T variant="heading">
+        {change === 0 ? 'Same intensity as last time' : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} intense than last time`}
+      </T>
       <View style={styles.row}>
         <T variant="small" color={colors.muted} style={{ flex: 1.3 }}> </T>
         <T variant="small" color={colors.muted} style={styles.cell}>Last time</T>

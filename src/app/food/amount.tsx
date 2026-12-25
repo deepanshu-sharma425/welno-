@@ -7,7 +7,7 @@ import { sync } from '@/lib/api';
 import { useFoodIndex } from '@/lib/foods';
 import { number } from '@/lib/format';
 import { remove, success } from '@/lib/haptics';
-import { GRAMS, macrosFor, meals, type Food, type FoodEntry, type Meal } from '@/lib/nutrition';
+import { calorieState, GRAMS, macrosFor, meals, total, type Food, type FoodEntry, type Meal } from '@/lib/nutrition';
 import { deleteEntry, saveEntry, useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
@@ -38,6 +38,9 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
   const grams = portion.grams * count;
   const valid = count > 0 && grams <= 5000;
   const macros = macrosFor(food, valid ? grams : 0);
+  const goal = useStore((s) => s.foodGoals.kcal);
+  const others = useStore((s) => s.food[day]);
+  const { left, over } = calorieState(total((others ?? []).filter((e) => e.id !== entry?.id)).kcal + macros.kcal, goal);
 
   const leave = (action: () => void) => {
     onLeave();
@@ -63,6 +66,7 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
       <T variant="title">{food.name}</T>
       <Card style={{ gap: space.lg, backgroundColor: colors.panel }}>
         <T variant="display" color={colors.onPanel}>{number(Math.round(macros.kcal))}<T color={colors.onPanelMuted}> kcal</T></T>
+        {valid && <T variant={over ? 'label' : 'body'} color={over ? colors.onPanelOver : colors.onPanelMuted}>{over ? `Puts this day ${number(over)} kcal over your ${number(goal)} kcal goal` : `${number(left)} kcal left for the day after this`}</T>}
         <View style={styles.row}>
           {([['Protein', macros.protein, panelData.protein], ['Carbs', macros.carbs, panelData.carbs], ['Fat', macros.fat, panelData.fat]] as const).map(([label, value, color]) => (
             <View key={label} style={{ flex: 1 }}>

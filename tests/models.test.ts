@@ -8,7 +8,8 @@ import { muscleNames, type Muscle, type Session } from '../src/lib/training.ts';
 import { barbell, barbellPaint, loadBar, racks } from '../src/models/barbell.ts';
 import { assemble, behind, bodyParts, closeUp, OTHER, type HalfBody } from '../src/models/body.ts';
 import { dumbbell, dumbbellPaint } from '../src/models/dumbbell.ts';
-import { dotted, finishes, SPECK, SPECKS, specks, STRIDE, type Model } from '../src/models/mesh.ts';
+import { HALF, lettering } from '../src/models/letters.ts';
+import { finishes, logo, SPECK, SPECKS, specks, STRIDE, type Model } from '../src/models/mesh.ts';
 import { PARTS } from '../src/models/shader.ts';
 import { LEVELS, nextTrophy, trophy, trophyPaint } from '../src/models/trophy.ts';
 
@@ -103,10 +104,26 @@ test('the body has every muscle, the same on both sides, and faces the right way
 });
 
 test('the dumbbell carries the same dots as the icon', () => {
-  const dots = dotted('W');
-  assert.equal(dots.length, 12);
-  assert.ok(dots.every(([x, y]) => dots.some(([a, b]) => a === -x && b === y)), 'lopsided');
-  assert.deepEqual(dots.filter(([, y]) => y === -2).map(([x]) => x), [-1, 1]);
+  assert.equal(logo.length, 12);
+  assert.ok(logo.every(([x, y]) => logo.some(([a, b]) => a === -x && b === y)), 'lopsided');
+  assert.deepEqual(logo.filter(([, y]) => y === -2).map(([x]) => x), [-1, 1]);
+});
+
+test('lettering is one capital high and fits its width and its plate', () => {
+  for (const text of ['0', '1', '2', '3', '4', '5', '25', '45', 'WELNO']) {
+    const { width, strokes } = lettering(text);
+    const [xs, ys] = [0, 1].map((k) => strokes.flat().map((p) => p[k]));
+    assert.ok(Math.max(...xs.map(Math.abs)) <= width / 2 + 0.01, `${text} is wider than ${width}`);
+    assert.ok(Math.max(...ys) >= 0.5 - HALF - 0.001 && Math.max(...ys) <= 0.5 && Math.min(...ys) <= -0.5 + HALF + 0.001, `${text}: ${Math.max(...ys)}`);
+  }
+  // The print stays between the raised hub and the raised rim, on every plate big enough to have some.
+  for (const unit of ['kg', 'lb'] as const) {
+    for (const { weight, radius } of racks[unit].plates.filter((p) => p.radius >= 0.3)) {
+      const print = cornersOf(barbell({ side: [weight], total: 0 }, unit)).filter((c) => c[3] >= 8);
+      assert.ok(print.length > 100, `${weight} ${unit} has no print`);
+      for (const [, y, z] of print) assert.ok(Math.hypot(y, z) > radius * 0.38 && Math.hypot(y, z) < radius * 0.77, `${weight} ${unit}: ${Math.hypot(y, z) / radius}`);
+    }
+  }
 });
 
 test('plates add up to the weight lifted', () => {

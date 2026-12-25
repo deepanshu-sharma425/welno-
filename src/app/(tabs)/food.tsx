@@ -91,7 +91,7 @@ export default function FoodScreen() {
         <Button title="Log food" icon="add" onPress={() => router.push({ pathname: '/food/add', params: { day } })} />
       )}
     </Screen>
-    {notice && <Toast key={notice.id} text={notice.text} detail={notice.detail} onUndo={notice.undo} onDone={clear} />}
+    {notice && <Toast key={notice.id} text={notice.text} detail={notice.detail} over={notice.over} onUndo={notice.undo} onDone={clear} />}
     </View>
   );
 }

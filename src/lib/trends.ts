@@ -4,7 +4,6 @@ import { dayKey, liftedIn, oneRepMax, type Session } from './training.ts';
 /** How far back a graph goes, in weeks. */
 export const ranges = { '1M': 5, '3M': 13, '6M': 26, '1Y': 52 } as const;
 export type Range = keyof typeof ranges;
-export const rangeText: Record<Range, string> = { '1M': 'a month', '3M': 'three months', '6M': 'six months', '1Y': 'a year' };
 
 const DAY = 86_400_000;
 /** Local midnight of a Monday, `back` weeks before the one `at` is in. */

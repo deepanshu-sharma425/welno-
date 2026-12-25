@@ -1,4 +1,5 @@
-import { circle, dotted, Shape, type Bend, type Model } from './mesh.ts';
+import { HALF, lettering } from './letters.ts';
+import { circle, Shape, type Bend, type Model } from './mesh.ts';
 
 const LB = 2.20462;
 type Plate = { /** In its own unit. */ weight: number; radius: number; thick: number; color: string };
@@ -105,9 +106,9 @@ export function barbell({ side }: Loading, unit: 'kg' | 'lb'): Model {
       shape.finish = 'metal';
       if (!hidden) shape.turn([[inner, 0.062, 0, 0.5], [inner - 0.006, 0.074, 0.003], [inner - 0.006, 0.112, 0.003], [inner, 0.118, 0, 0.7]], round);
       if (!covered) shape.turn([[outer, 0.118, 0, 0.7], [outer + 0.006, 0.112, 0.003], [outer + 0.006, 0.074, 0.003], [outer, 0.062, 0, 0.5]], round);
-      // Its weight in dots, above and below the middle, wherever another plate doesn't hide it.
-      const text = String(weight);
-      const size = Math.min((r * 0.3) / 5, (r * 0.86) / (dotted(text).reduce((n, [a]) => Math.max(n, a), 0) * 2 + 1));
+      // Its weight, above and below the middle, wherever another plate doesn't hide it.
+      const { width, strokes } = lettering(String(weight));
+      const size = Math.min(r * 0.3, (r * 0.42) / width);
       shape.part = color === white ? BLACK : WHITE;
       shape.finish = 'paint';
       for (const way of [-1, 1]) {
@@ -116,7 +117,7 @@ export function barbell({ side }: Loading, unit: 'kg' | 'lb'): Model {
         // Read from outside, right and left swap from one end to the other.
         const flip = way * (mirror ? 1 : -1);
         for (const turned of [1, -1]) {
-          for (const [a, b] of dotted(text)) shape.dot(at, (b * size + r * 0.57) * turned, a * size * flip * turned, way, 0, 0, size * 0.42, 0.004);
+          shape.print(strokes, HALF, 0.004, (a, b, up) => [at + way * up, (b * size + r * 0.57) * turned, a * size * flip * turned]);
         }
       }
     });

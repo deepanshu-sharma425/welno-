@@ -3,6 +3,7 @@ import { SectionList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, IconButton, T } from '@/components/ui';
+import { light } from '@/lib/device';
 import { shortDate, useWeight } from '@/lib/format';
 import { remove } from '@/lib/haptics';
 import { weighInsByMonth, type WeighIn } from '@/lib/insights';
@@ -28,7 +29,7 @@ export default function WeighInsScreen() {
   return (
     <SectionList
       style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl }}
-      showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14}
+      showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}
       sections={months} keyExtractor={(w) => w.day}
       ListHeaderComponent={
         <View style={{ gap: space.xl }}>

@@ -1,4 +1,4 @@
-import { circle, dotted, hexagon, Shape, type Model } from './mesh.ts';
+import { circle, hexagon, logo, Shape, type Model } from './mesh.ts';
 
 /** Part 0 is steel, 1 the heads, 2 the letter on them and 3 the ring around it. */
 export const dumbbellPaint = (accent: string) => [{ color: '#E6E8EA' }, { color: '#4A4D53' }, { color: accent }, { color: '#FFFFFF' }];
@@ -31,7 +31,7 @@ function build(): Model {
     shape.finish = 'paint';
     shape.part = 2;
     // Seen from outside, right and left swap on the far end.
-    for (const [x, y] of dotted('W')) shape.dot(1.165, y * 0.073 + 0.01, x * (mirror ? 0.073 : -0.073), 1, 0, 0, 0.031, 0.011);
+    for (const [x, y] of logo) shape.dot(1.165, y * 0.073 + 0.01, x * (mirror ? 0.073 : -0.073), 1, 0, 0, 0.031, 0.011);
     shape.part = 3;
     for (let i = 0; i < 26; i++) {
       const a = ((i + 0.5) / 26) * Math.PI * 2;

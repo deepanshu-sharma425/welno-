@@ -102,7 +102,7 @@ export function MuscleRatings({ session }: { session: Session }) {
     <Card style={{ gap: space.md }}>
       <View>
         <T variant="heading">How each muscle felt</T>
-        <T variant="small" color={colors.muted}>{session.planId ? 'This sets how many sets you get next time.' : 'The workout builder uses this to set how many sets you get.'}</T>
+        <T variant="small" color={colors.muted}>This sets how many sets you get next time.</T>
       </View>
       {muscles.map((m) => {
         const rating = session.feedback?.[m];

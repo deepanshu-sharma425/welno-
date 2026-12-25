@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, PanResponder, Platform, View } from 'react-native';
+import { AppState, PanResponder, PixelRatio, Platform, View } from 'react-native';
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useIsFocused } from 'expo-router';
+import { light } from '@/lib/device';
 import { tick } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/hooks';
 import { SPECK, SPECKS, specks, STRIDE, type Model } from '@/models/mesh';
@@ -11,11 +12,13 @@ import { dust, PARTS, solid } from '@/models/shader';
 const LOOSE = 140;
 const TILT = 0.32;
 const IDLE = 0.45;
-/** Phones with 120 Hz screens would otherwise draw twice as often for no visible gain. */
-const FRAME = 10;
+/** Phones with 120 Hz screens would otherwise draw twice as often for no visible gain. Light phones draw 30 times a second. */
+const FRAME = light ? 28 : 10;
 const EIGHTH = Math.PI / 4;
 /** Android can't smooth the edges of what it draws, so there it is drawn larger and shrunk to fit. */
 const LARGER = Platform.OS === 'android' ? 1.6 : 1;
+/** The widest it is drawn, in screen units. Each drawing is kept four times over, so 1000 pixels take 16 MB and 1600 take 40. */
+const WIDEST = light ? 1000 / PixelRatio.get() : Infinity;
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
@@ -275,11 +278,11 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
     });
   });
 
-  const drawn = size * LARGER;
+  const drawn = Math.min(size * LARGER, WIDEST);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size, overflow: 'hidden' }}
       {...(draggable ? pan.panHandlers : { pointerEvents: 'none' as const })}>
-      <GLView style={{ width: drawn, height: drawn, margin: (size - drawn) / 2, transform: [{ scale: 1 / LARGER }] }} onContextCreate={(gl) => {
+      <GLView style={{ width: drawn, height: drawn, margin: (size - drawn) / 2, transform: [{ scale: size / drawn }] }} onContextCreate={(gl) => {
         const ready = prepare(gl);
         if (ready) setDrawing(ready);
         else onFail?.();

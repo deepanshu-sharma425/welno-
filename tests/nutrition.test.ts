@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { indianFoods, starterMeals } from '../src/data/indian-foods.ts';
 import { mealTotal, nameMeal, readMeal, starters } from '../src/lib/meals.ts';
-import { bmi, buildIndex, macrosFor, mealAt, searchFoods, suggestFood, toFood, total, type FoodRow } from '../src/lib/nutrition.ts';
+import { bmi, buildIndex, calorieState, macrosFor, mealAt, searchFoods, suggestFood, toFood, total, type FoodRow } from '../src/lib/nutrition.ts';
 
 const rows = JSON.parse(readFileSync(new URL('../src/data/foods.json', import.meta.url), 'utf8')) as FoodRow[];
 const foods = rows.map(toFood);
@@ -49,6 +49,14 @@ test('suggested food goals follow goal, weight and height', () => {
     const s = suggestFood({ kg, cm, goal: 'Lose fat' });
     assert.ok(s.kcal >= 1200 && s.kcal < 6000 && s.carbs >= 50, JSON.stringify(s));
   }
+});
+
+test('calories eaten are fine, close to the goal, or over it by the amount shown', () => {
+  assert.deepEqual(calorieState(0, 2000), { level: 'good', left: 2000, over: 0, percent: 0 });
+  assert.equal(calorieState(1799, 2000).level, 'good');
+  assert.equal(calorieState(1800, 2000).level, 'close');
+  assert.equal(calorieState(2000.4, 2000).level, 'close', 'what is shown is exactly the goal');
+  assert.deepEqual(calorieState(2500.6, 2000), { level: 'over', left: -501, over: 501, percent: 25 });
 });
 
 test('BMI uses the WHO adult ranges and gives the usual weights for a height', () => {

@@ -4,7 +4,7 @@ import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Button, T } from './ui';
 
 /** A short message at the bottom of the screen that leaves by itself. Give it a new `key` for each message. */
-export function Toast({ text, detail, onUndo, onDone }: { text: string; detail?: string; onUndo?: () => void; onDone: () => void }) {
+export function Toast({ text, detail, over, onUndo, onDone }: { text: string; detail?: string; /** Shows the detail in red. */ over?: boolean; onUndo?: () => void; onDone: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
   useEffect(() => {
@@ -15,7 +15,7 @@ export function Toast({ text, detail, onUndo, onDone }: { text: string; detail?:
     <View style={styles.toast} accessibilityLiveRegion="polite">
       <View style={{ flex: 1 }}>
         <T variant="label" color={colors.onPanel}>{text}</T>
-        {detail && <T variant="small" color={colors.onPanelMuted}>{detail}</T>}
+        {detail && <T variant="small" color={over ? colors.onPanelOver : colors.onPanelMuted}>{detail}</T>}
       </View>
       {onUndo && <Button title="Undo" bg={colors.panelRaised} color={colors.onPanel} style={{ minHeight: 46 }} onPress={onUndo} />}
     </View>

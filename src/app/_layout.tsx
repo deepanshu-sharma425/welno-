@@ -4,11 +4,13 @@ import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, Platform, useColorScheme, View } from 'react-native';
+import { Image } from 'expo-image';
 import About from './about';
 import Privacy from './privacy';
 import { Opening } from '@/components/Opening';
 import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
 import { sync, syncNow } from '@/lib/api';
+import { light } from '@/lib/device';
 import { toLoad } from '@/lib/fonts';
 import { restOver } from '@/lib/haptics';
 import { setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
@@ -68,6 +70,7 @@ export default function RootLayout() {
       else setChecked(true);
     });
     const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'background' && light) void Image.clearMemoryCache();
       if (next !== 'active') return;
       void refreshSteps();
       void sync();
@@ -101,15 +104,17 @@ export default function RootLayout() {
     return <ThemeContext value={theme}><Opening text={lettered && (backFromGoogle || opening) ? 'Logging you in…' : undefined} /></ThemeContext>;
   }
 
+  // Where to go once logged in. Without this, a new account would land on a page that is open to everyone, such as About.
+  const inside = ready ? '(tabs)' : 'setup';
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigation}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!account}>
+          <Stack.Protected guard={!account} redirectTo={inside}>
             <Stack.Screen name="welcome" />
           </Stack.Protected>
-          <Stack.Protected guard={!account || !!account.expired}>
+          <Stack.Protected guard={!account || !!account.expired} redirectTo={inside}>
             <Stack.Screen name="account" />
           </Stack.Protected>
           <Stack.Protected guard={!!account && !ready} redirectTo={account ? '(tabs)' : 'welcome'}>

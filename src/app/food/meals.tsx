@@ -93,10 +93,9 @@ export default function MealsScreen() {
               ))}
             </Card>
           ) : <T color={colors.muted}>Type a meal above and save it to log it in one tap next time.</T>}
-          <T variant="small" color={colors.muted}>Indian dishes use typical values. Oil and ghee change them a lot, so adjust an item if you know yours.</T>
         </View>
       </Screen>
-      {notice && <Toast key={notice.id} text={notice.text} detail={notice.detail} onUndo={notice.undo} onDone={clear} />}
+      {notice && <Toast key={notice.id} text={notice.text} detail={notice.detail} over={notice.over} onUndo={notice.undo} onDone={clear} />}
     </View>
   );
 }

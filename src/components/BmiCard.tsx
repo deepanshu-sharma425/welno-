@@ -23,10 +23,9 @@ function advice(result: ReturnType<typeof bmi>, kg: number, goal: Goal, show: (k
       ? 'You don’t need to weigh less for your height. Lifting while eating enough protein changes your shape without a big drop on the scale.'
       : `Your weight suits your goal to ${goal.toLowerCase()}. Gain slowly if you gain at all.`;
   }
-  const muscle = 'BMI can’t tell muscle from fat, so it reads high for people who lift a lot.';
   return goal === 'Lose fat'
-    ? `${muscle} If yours is mostly fat, losing around ${show(0.5)} a week is a steady pace.`
-    : `${muscle} If yours is mostly fat, the fat loss goal may suit you better. The range tops out at ${show(high)} for your height.`;
+    ? `Losing around ${show(0.5)} a week is a steady pace.`
+    : `The range tops out at ${show(high)} for your height. Unless you carry a lot of muscle, the fat loss goal may suit you better.`;
 }
 
 /** Works out BMI from the weight and height above it. */
@@ -65,10 +64,6 @@ export function BmiCard() {
       </View>
       <T>For your height, the usual range is {weight.show(result.low)} to {weight.show(result.high)}.</T>
       <T color={colors.muted}>{advice(result, kg, goal, weight.show)}</T>
-      <T variant="small" color={colors.muted}>
-        BMI is a rough guide for adults, not a diagnosis. It doesn’t suit pregnancy, under-18s or very muscular
-        people, and for some groups, including people of Asian descent, health risks can start at a lower number.
-      </T>
     </Card>
   );
 }

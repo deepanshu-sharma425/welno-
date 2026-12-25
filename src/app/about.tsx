@@ -13,6 +13,7 @@ const parts: { title: string; points: string[] }[] = [
     'Get a score for each workout, with what to change next time.',
     'Log your food and weight, and find out how many calories you really burn in a day.',
     'Follow your weight, strength and weekly training on graphs over months.',
+    'Calories, scores and plans are estimates to help you train. They aren’t medical advice.',
   ] },
   { title: 'Why Welno asks to log in', points: [
     'Your account keeps your workouts, food and goals safe, and the same on your phone and in the browser.',

@@ -7,6 +7,7 @@ import { MetalText } from '@/components/MetalText';
 import { RoutineRow, SessionRow } from '@/components/rows';
 import { Button, Card, Screen, Segments, T } from '@/components/ui';
 import { builtIn } from '@/data/routines';
+import { light } from '@/lib/device';
 import { editRoutine, startWorkout, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
 
@@ -79,6 +80,7 @@ function History({ header }: { header: React.ReactNode }) {
       data={sessions}
       keyExtractor={(s) => s.id}
       renderItem={({ item }) => <SessionRow session={item} />}
+      initialNumToRender={8} windowSize={light ? 5 : 9}
       ListHeaderComponent={<View style={{ gap: space.xl, marginBottom: space.sm }}>{header}</View>}
       ListEmptyComponent={<T color={colors.muted}>Workouts you finish show up here with their calories and score.</T>}
       contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.lg, gap: space.md }}

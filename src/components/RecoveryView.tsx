@@ -55,10 +55,6 @@ export function RecoveryView({ when, onWhen }: { when: When; onWhen: (w: When) =
       <Card style={{ paddingVertical: space.sm }}>
         {today.map((s, i) => <Row key={s.muscle} status={s} later={later.get(s.muscle)} divider={i > 0} picked={picked === s.muscle} onPick={setPicked} />)}
       </Card>
-      <T variant="small" color={colors.muted}>
-        Based on your sets and typical recovery times, such as 48 hours for chest and 72 for legs after hard sets. Lighter work
-        recovers sooner, and a set that only helps a muscle counts as half. If one still feels sore, give it longer.
-      </T>
     </>
   );
 }

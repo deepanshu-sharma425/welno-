@@ -134,7 +134,6 @@ function Strength() {
               </Pressable>
             ))}
           </Card>
-          <T variant="small" color={colors.muted}>The most you could probably lift once, worked out from your sets of 12 reps or fewer.</T>
         </>
       )}
     </View>

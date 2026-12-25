@@ -177,10 +177,7 @@ function Pace({ exercise, part, onChange }: { exercise: ExerciseLog; part: Part;
         <Stepper dark label="Incline" value={`${incline}%`} atMin={incline <= 0}
           onStep={(d) => onChange((p) => ({ ...p, incline: Math.min(Math.max((p.incline ?? 0) + d, 0), 30) }))} />
       )}
-      <T variant="small" color={colors.onPanelMuted}>
-        {kmh ? `${weight.distance(part.km ?? 0)}. Burns about ${kcal} kcal at your weight of ${weight.show(kg)}.`
-          : 'Set your speed and the calories come from it and your weight, not from how hard it felt.'}
-      </T>
+      <T variant="small" color={colors.onPanelMuted}>{kmh ? `${weight.distance(part.km ?? 0)}, about ${kcal} kcal` : 'Set your speed to see the calories.'}</T>
     </>
   );
 }

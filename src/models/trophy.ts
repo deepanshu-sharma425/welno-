@@ -1,4 +1,5 @@
-import { circle, dotted, Shape, type Bend, type Model, type Vec } from './mesh.ts';
+import { HALF, lettering } from './letters.ts';
+import { circle, Shape, type Bend, type Model, type Vec } from './mesh.ts';
 
 /** The cup fills in this many levels, from the foot up. Part n is the nth level. */
 export const LEVELS = 15;
@@ -32,11 +33,12 @@ function build(): Model {
   shape.part = NAME;
   shape.finish = 'paint';
   for (const side of [1, -1]) {
-    for (const [x, y] of dotted('WELNO')) {
-      const [height, radius] = [-0.985 + y * 0.022, 0.5355 - y * 0.0039];
-      const a = (x * 0.022) / radius;
-      shape.dot(Math.sin(a) * radius * side, height, Math.cos(a) * radius * side, Math.sin(a) * side * 0.985, 0.17, Math.cos(a) * side * 0.985, 0.0098, 0.004);
-    }
+    // The base leans in towards the top, and the letters follow it round.
+    shape.print(lettering('WELNO').strokes, HALF, 0.004, (x, y, up) => {
+      const radius = 0.5355 - y * 0.0177 + up;
+      const a = (x * 0.1) / 0.5355;
+      return [Math.sin(a) * radius * side, -0.985 + y * 0.1 + up * 0.17, Math.cos(a) * radius * side];
+    });
   }
 
   // The foot, the stem with its knob, and the bowl.

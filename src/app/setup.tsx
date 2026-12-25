@@ -29,7 +29,7 @@ export default function SetupScreen() {
 
   const steps: { title: string; text: string; body: ReactNode; /** What still has to be filled in before moving on. */ missing?: string | false }[] = [
     {
-      title: 'Let’s get to know you', text: 'Your calorie numbers and plans are worked out from this.',
+      title: 'Let’s get to know you', text: 'A few basics to set up your plan.',
       body: <AboutYou answered={sexAsked} onAnswer={() => setSexAsked(true)} />,
       missing: !name ? 'Enter your name.' : born === null ? 'Enter your age, from 13 to 99.' : !sexAsked && 'Choose your sex, or Skip.',
     },
@@ -137,7 +137,7 @@ function Recommended() {
       icon: 'barbell', title: `Start with: ${titleFor(first, findExercise).toLowerCase()}`,
       text: `${first.slice(0, 3).map((i) => i.name).join(', ')}${first.length > 3 ? ` and ${first.length - 3} more` : ''}, ${minutesFor({ items: first }, goal)} minutes. It’s in Workouts, under “Build one for me”.`,
     },
-    ...(minor ? [] : [{ icon: 'scale' as const, title: `${weight.show(Math.ceil(range.low))} to ${weight.show(Math.floor(range.high))} is usual`, text: `That’s the usual weight range for your height. You’re at ${weight.show(kg)}. It’s a rough guide that can’t tell muscle from fat.` }]),
+    ...(minor ? [] : [{ icon: 'scale' as const, title: `${weight.show(Math.ceil(range.low))} to ${weight.show(Math.floor(range.high))} is usual`, text: `That’s the usual weight range for your height. You’re at ${weight.show(kg)}.` }]),
   ];
   return (
     <View style={{ gap: space.md }}>
@@ -150,7 +150,6 @@ function Recommended() {
           </View>
         </Card>
       ))}
-      <T variant="small" color={colors.muted}>These are estimates, not medical advice.</T>
     </View>
   );
 }

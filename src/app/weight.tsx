@@ -106,15 +106,12 @@ export default function WeightScreen() {
             <>
               <TrendChart points={weeks.map((w) => ({ at: w.at, value: w.kg }))} dots={recent.map((d) => ({ at: time(d), value: weights[d] }))}
                 goal={target?.kg} show={weight.show} caption={(p) => `7 days to ${new Date(p.at).toLocaleDateString('en', { month: 'short', day: 'numeric' })}`} />
-              <T variant="small" color={colors.muted}>The line is your weekly average and the faint dots are single weigh-ins.{target ? ' The dotted line is your target.' : ''}</T>
               {plan.perWeek !== null && stuck === null && <T color={colors.muted}>{Math.abs(plan.perWeek) < 0.05 ? 'Steady lately' : `${signed(plan.perWeek, weight.show)} a week lately`}</T>}
             </>
-          ) : <T color={colors.muted}>Keep weighing in, and next week you’ll see your weekly average change here. It smooths out day-to-day swings.</T>}
+          ) : <T color={colors.muted}>Keep weighing in, and next week you’ll see your weekly average change here.</T>}
         </Card>
       )}
 
-      <T variant="small" color={colors.muted}>Weight moves up and down by a kilo or two from day to day. Weigh in at the same time of day and watch the trend.</T>
-      {!minor && bmi(kg, cm).band === 'Below' && <T variant="small" color={colors.muted}>You’re below the usual range for your height, so targets start at the bottom of it.</T>}
     </Screen>
   );
 }

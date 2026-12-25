@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { Chip, IconButton, T, Touch } from '@/components/ui';
 import { defaultTarget, exercises, type Exercise } from '@/data/routines';
+import { light } from '@/lib/device';
 import { fonts } from '@/lib/fonts';
 import { tap } from '@/lib/haptics';
 import { toggleExercise, useStore } from '@/lib/store';
@@ -63,7 +64,7 @@ export default function ExercisesScreen() {
         keyExtractor={(e) => e.name}
         renderItem={({ item }) => <Row exercise={item} added={added.has(item.name)} logged={logged.has(item.name)} to={target} />}
         getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
-        initialNumToRender={10} windowSize={7} removeClippedSubviews
+        initialNumToRender={10} windowSize={light ? 5 : 7} removeClippedSubviews
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: insets.bottom + space.xl }}
         ListEmptyComponent={<T color={colors.muted}>No exercises match. Try fewer words or another muscle.</T>}

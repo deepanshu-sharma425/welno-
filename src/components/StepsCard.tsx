@@ -8,12 +8,12 @@ import { Button, Card, T } from './ui';
 
 const copy = {
   checking: ['Checking for step data', null],
-  unsupported: ['Step counting works in the installed Android app. It isn’t available in Expo Go, on iPhone or on the web.', null],
-  install: ['Your phone needs Health Connect, Android’s own health data service, to share steps.', 'Get Health Connect'],
-  disconnected: ['Read your daily steps from Android’s Health Connect. Nothing is changed there.', 'Connect steps'],
+  unsupported: ['Step counting works in the Android app.', null],
+  install: ['Get Health Connect to see your steps here.', 'Get Health Connect'],
+  disconnected: ['See your daily steps here.', 'Connect steps'],
   blocked: ['Steps access is off. In Health Connect, choose Welno and allow all.', 'Open Health Connect'],
-  connected: ['Steps come from Health Connect.', null],
-  error: ['Couldn’t read steps from Health Connect.', 'Try again'],
+  connected: ['Your steps are connected.', null],
+  error: ['Couldn’t read your steps.', 'Try again'],
 } as const;
 
 /** What walking costs this person. */
@@ -24,7 +24,7 @@ export function WalkingNote() {
   const cm = useStore((s) => s.profile.cm);
   return (
     <T variant="small" color={colors.muted}>
-      At {weight.show(kg)}, every 1,000 steps burn about {walkingKcal(1000, { kg, cm })} kcal. The more you weigh, the more each step burns.
+      1,000 steps burn about {walkingKcal(1000, { kg, cm })} kcal at {weight.show(kg)}.
     </T>
   );
 }

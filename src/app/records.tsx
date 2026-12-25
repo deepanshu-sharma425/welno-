@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { Card, IconButton, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
+import { light } from '@/lib/device';
 import { duration, number, useWeight } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { exerciseRecords, longestStreak, workoutRecords, type ExerciseRecord } from '@/lib/records';
@@ -43,7 +44,7 @@ export default function RecordsScreen() {
       data={list}
       keyExtractor={(r) => r.name}
       renderItem={({ item }) => <Row record={item} fresh={item.improved && now - item.at < 7 * 86_400_000} />}
-      initialNumToRender={8}
+      initialNumToRender={8} windowSize={light ? 5 : 9}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}
       ListHeaderComponent={

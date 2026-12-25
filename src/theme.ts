@@ -16,16 +16,19 @@ const light = {
   bg: '#EFEFEF', surface: '#FFFFFF', sunken: '#DEDEDE',
   /** Text, and the fill of whatever is selected. */
   ink: '#0B0B0B', onInk: '#FFFFFF', onInkMuted: '#A8A8A8', muted: '#5C5C5C', error: '#B8160F',
+  /** Calories eaten: room left, nearly at the goal, and past it. */
+  good: '#1E9E55', close: '#C77700', over: '#D70015', overTint: '#FBE4E6',
   /** Panels that stay dark in both modes, such as the rings and the live workout. */
   panel: '#0B0B0B', panelRaised: '#242424',
 };
 const dark: typeof light = {
   bg: '#000000', surface: '#1A1A1A', sunken: '#2B2B2B',
   ink: '#F4F4F4', onInk: '#0B0B0B', onInkMuted: '#5C5C5C', muted: '#A3A3A3', error: '#FF8A80',
+  good: '#30B862', close: '#E8A020', over: '#FF453A', overTint: '#3A1B1A',
   panel: '#1A1A1A', panelRaised: '#303030',
 };
 const shared = {
-  onPanel: '#FFFFFF', onPanelMuted: '#A8A8A8',
+  onPanel: '#FFFFFF', onPanelMuted: '#A8A8A8', onPanelOver: '#FF5A50',
   /** Greys that set things apart where the accent would be too much. */
   light: '#D2D2D2', mid: '#969696',
   /** Text on the accent and on the greys above. */

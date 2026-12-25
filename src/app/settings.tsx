@@ -10,7 +10,6 @@ import { Button, Card, IconButton, PrivacyLink, Screen, Segments, Stepper, T } f
 import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
 import { sync } from '@/lib/api';
-import { restingKcal } from '@/lib/calories';
 import { useNow } from '@/lib/hooks';
 import { suggestFood } from '@/lib/nutrition';
 import { useBurn } from '@/lib/use-burn';
@@ -48,7 +47,7 @@ export default function SettingsScreen() {
       <Section title="Goal"><GoalPicker /></Section>
       <Section title="Gym days a week">
         <GymDaysPicker />
-        <T variant="small" color={colors.muted}>Your streak counts weeks that reach this. Changing it recounts past weeks.</T>
+        <T variant="small" color={colors.muted}>Your streak counts weeks that reach this.</T>
       </Section>
       <Section title="Minutes a workout"><LengthPicker /></Section>
       <Section title="Equipment"><GearPicker /></Section>
@@ -85,7 +84,6 @@ function ColorKey() {
 function FoodGoals() {
   const { colors } = useTheme();
   const goals = useStore((s) => s.foodGoals);
-  const profile = useStore((s) => s.profile);
   const { kcal: burn } = useBurn(useNow(60_000));
   const step = (key: keyof typeof goals, by: number, min: number) => (d: 1 | -1) =>
     saveFoodGoals({ ...goals, [key]: Math.max(min, goals[key] + d * by) });
@@ -99,12 +97,6 @@ function FoodGoals() {
         <Button title="Suggest for my goal" bg={colors.bg} onPress={() => {
           saveFoodGoals(suggestFood({ ...get().profile, burn }));
         }} />
-        <T variant="small" color={colors.muted}>
-          {burn !== null ? `Suggestions start from the ${number(burn)} kcal a day your food and weight logs show you burn. Training is already in it, so don’t add workout calories on top.`
-            : profile.born === null ? 'Suggestions use your weight and goal. Add your age above for a closer one.'
-            : `Your body uses about ${number(Math.round(restingKcal(profile) / 10) * 10)} kcal a day at rest. Suggestions add your gym days and goal to that, so don’t add workout calories on top.`}
-          {' '}They’re rough estimates, not medical advice.
-        </T>
       </Card>
     </Section>
   );

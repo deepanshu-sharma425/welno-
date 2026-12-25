@@ -5,7 +5,7 @@ import { number, useWeight } from '@/lib/format';
 import { weeklyAverages } from '@/lib/insights';
 import { useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
-import { ranges, rangeText, strengthTrend, weekTotals, type Range, type WeekTotal } from '@/lib/trends';
+import { ranges, strengthTrend, weekTotals, type Range, type WeekTotal } from '@/lib/trends';
 import { makeStyles, space, useTheme } from '@/theme';
 import { TrendChart } from './TrendChart';
 import { Button, Card, Chip, Segments, T } from './ui';
@@ -56,10 +56,7 @@ function BodyWeight({ at, range }: { at: number; range: Range }) {
     <Card style={{ gap: space.lg }}>
       <T variant="heading">{Math.abs(moved) < 0.1 ? 'Steady' : `${moved < 0 ? 'Down' : 'Up'} ${weight.fine(Math.abs(moved))}`} since {day(first.at)}</T>
       <TrendChart key={range} points={weeks.map((w) => ({ at: w.at, value: w.kg }))} dots={dots} goal={target?.kg} show={weight.show} caption={(p) => `7 days to ${day(p.at)}`} />
-      <T variant="small" color={colors.muted}>
-        The line is your weekly average and the faint dots are single weigh-ins.
-        {target ? ` The dotted line is your target${reached ? ', and you’ve reached it' : `, ${weight.fine(left)} away`}.` : ''}
-      </T>
+      {target && <T variant="small" color={colors.muted}>Dotted line: your target, {reached ? 'reached' : `${weight.fine(left)} away`}</T>}
       {button}
     </Card>
   );
@@ -88,9 +85,6 @@ function StrengthChange({ at, range }: { at: number; range: Range }) {
           </View>
         ))}
       </View>
-      <T variant="small" color={colors.muted}>
-        The average change in the most you could lift once, over {lifts.length === 1 ? 'the one lift' : `the ${lifts.length} lifts`} you’ve done on more than one day.
-      </T>
     </Card>
   );
 }
@@ -124,7 +118,6 @@ function Weekly({ at, range, view }: { at: number; range: Range; view: Exclude<G
           </View>
         ))}
       </View>
-      {full.length < ranges[range] - 1 && <T variant="small" color={colors.muted}>It starts at your first workout, so it doesn’t fill {rangeText[range]} yet.</T>}
     </Card>
   );
 }

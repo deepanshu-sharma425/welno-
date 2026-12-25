@@ -20,9 +20,8 @@ const signed = (n: number, text: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}
 export default function BurnScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const weight = useWeight();
   const now = useNow(60_000);
-  const { result, intake, resting, usual } = useBurn(now);
+  const { result, intake, resting } = useBurn(now);
   const weights = useStore((s) => s.profile.weights);
   const history = useMemo(() => burnHistory(intake, weights, resting, now), [intake, weights, resting, now]);
   const burn = 'burn' in result ? result.burn : null;
@@ -34,22 +33,15 @@ export default function BurnScreen() {
         <T variant="title">Real burn</T>
       </View>
 
-      {!burn ? <Waiting missing={(result as { missing: Missing }).missing} usual={usual} /> : burn.odd ? <Odd burn={burn} /> : (
+      {!burn ? <Waiting missing={(result as { missing: Missing }).missing} /> : burn.odd ? <Odd burn={burn} /> : (
         <>
           <Card style={{ gap: space.sm }}>
             <T variant="small" color={colors.muted}>You burn about</T>
             <T variant="display">{number(Math.round(burn.kcal / 10) * 10)}<T color={colors.muted}> kcal a day</T></T>
-            <T color={colors.muted}>Give or take {number(Math.round(burn.give / 10) * 10)}. That’s everything: resting, walking, training and digesting.</T>
+            <T color={colors.muted}>Workouts included.</T>
           </Card>
           <Sum burn={burn} />
           <Goals burn={burn.kcal} />
-          <Card style={{ gap: space.sm }}>
-            <T variant="heading">{Math.abs(burn.kcal - usual) < 75 ? 'The formula agrees' : `The formula says ${kcal(usual)}`}</T>
-            <T color={colors.muted}>
-              {Math.abs(burn.kcal - usual) < 75 ? 'Age, height, weight and gym days give nearly the same number for you.'
-                : `From your age, height, weight and gym days. You really burn about ${kcal(Math.abs(burn.kcal - usual))} ${burn.kcal > usual ? 'more' : 'less'}${Math.abs(burn.kcal - usual) < burn.give ? ', though that’s within the margin of error' : ''}.`}
-            </T>
-          </Card>
           {history.length > 1 && (
             <Card style={{ gap: space.md }}>
               <T variant="heading">Over time</T>
@@ -58,15 +50,11 @@ export default function BurnScreen() {
           )}
         </>
       )}
-      <T variant="small" color={colors.muted}>
-        A {weight.unit === 'kg' ? 'kilo' : 'pound'} of body weight holds about {number(weight.per(KCAL_PER_KG))} kcal. In the first two weeks of a new diet much of what you lose is water, so the number reads high. It’s an
-        estimate, not medical advice.
-      </T>
     </Screen>
   );
 }
 
-/** The whole calculation, so it can be checked by hand. */
+/** What was eaten and what the body gave or kept add up to what was burned. */
 function Sum({ burn }: { burn: Burn }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -76,7 +64,7 @@ function Sum({ burn }: { burn: Burn }) {
   const rows = [
     ['You ate', `${kcal(burn.eaten)} a day`, `Average of ${burn.foodDays} logged days`],
     [moved <= 0 ? 'Your weight fell' : 'Your weight rose', weight.fine(Math.abs(moved)), `Trend over ${burn.days} days`],
-    [body >= 0 ? 'Energy from your body' : 'Energy stored', `${signed(body, kcal(Math.abs(body)))} a day`, `${weight.fine(Math.abs(moved))} × ${number(weight.per(KCAL_PER_KG))} kcal per ${weight.unit} ÷ ${burn.days} days`],
+    [body >= 0 ? 'Energy from your body' : 'Energy stored', `${signed(body, kcal(Math.abs(body)))} a day`, body >= 0 ? 'From the weight you lost' : 'Kept as the weight you gained'],
   ];
   return (
     <Card style={{ paddingVertical: space.sm }}>
@@ -127,7 +115,7 @@ function Goals({ burn }: { burn: number }) {
   );
 }
 
-function Waiting({ missing, usual }: { missing: Missing; usual: number }) {
+function Waiting({ missing }: { missing: Missing }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const rows = [
@@ -138,7 +126,7 @@ function Waiting({ missing, usual }: { missing: Missing; usual: number }) {
       <Card style={{ gap: space.lg }}>
         <View style={{ gap: space.xs }}>
           <T variant="heading">Finding your number</T>
-          <T color={colors.muted}>Log your food and weight for two weeks. What you eat, set against how your weight moves, shows what you really burn.</T>
+          <T color={colors.muted}>Log your food and weight for two weeks to see what you really burn.</T>
         </View>
         {rows.map(([label, { have, need }]) => (
           <View key={label} style={{ gap: space.xs }} accessible accessibilityLabel={`${label}: ${Math.min(have, need)} of ${need}`}>
@@ -152,7 +140,6 @@ function Waiting({ missing, usual }: { missing: Missing; usual: number }) {
       </Card>
       <Button title="Log food" icon="restaurant" onPress={() => router.navigate('/food')} />
       <Button title="Log weight" icon="scale-outline" bg={colors.surface} onPress={() => router.push('/weight')} />
-      <T color={colors.muted}>Until then, the usual formula puts you at about {kcal(usual)} a day.</T>
     </>
   );
 }
