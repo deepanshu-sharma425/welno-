@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Fitness",
+    "name": "Welno",
     "slug": "fitness-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -30,7 +30,12 @@
     },
     "plugins": [
       "expo-font",
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "origin": "https://welno.expo.app"
+        }
+      ],
       "expo-sqlite",
       "react-native-health-connect",
       [
@@ -65,6 +70,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2ef6c5e5-4afb-4eb9-9b1c-f8c6a8fefdd8"
+      }
+    },
+    "owner": "deepanshuchuiwals-team"
   }
 }

@@ -40,7 +40,7 @@ function Welcome() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }}>
       <StatusBar style="light" />
-      <T variant="heading" style={{ paddingHorizontal: space.xl }}>Fitness</T>
+      <T variant="heading" style={{ paddingHorizontal: space.xl }}>Welno</T>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }} scrollEventThrottle={32}
         onScroll={(e) => {
           const next = Math.max(0, Math.min(pages.length - 1, Math.round(e.nativeEvent.contentOffset.x / width)));
