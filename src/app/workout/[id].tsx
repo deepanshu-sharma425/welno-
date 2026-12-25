@@ -5,10 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { categoryColor } from '@/components/rows';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
-import { builtIn, categoryFor, categoryIcon, forGoal, minutesFor, toLog } from '@/data/routines';
+import { builtIn, categoryFor, categoryIcon, minutesFor, toLog } from '@/data/routines';
 import { plannedKcal } from '@/lib/calories';
 import { duration, useWeight } from '@/lib/format';
-import { editRoutine, startWorkout, useStore } from '@/lib/store';
+import { useNow } from '@/lib/hooks';
+import { editRoutine, planFor, startWorkout, useStore } from '@/lib/store';
+import { muscleNames } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function WorkoutDetailScreen() {
@@ -20,11 +22,13 @@ export default function WorkoutDetailScreen() {
   const profile = useStore((s) => s.profile);
   const { goal } = profile;
   const active = useStore((s) => s.active);
+  const sessions = useStore((s) => s.sessions);
+  const now = useNow(60_000);
   const custom = useStore((s) => s.routines).find((r) => r.id === id);
   const plan = custom ?? builtIn.find((r) => r.id === id);
   if (!plan) return <Redirect href="/workouts" />;
 
-  const routine = forGoal(plan, goal);
+  const { routine, changes } = planFor(plan, goal, sessions, now);
   const category = categoryFor(routine);
   const minutes = minutesFor(routine, goal);
   return (
@@ -50,6 +54,12 @@ export default function WorkoutDetailScreen() {
           <Fact value={`${plannedKcal(routine.items.map(toLog), goal, profile)} kcal`} label="Estimated burn" />
           <Fact value={category} label="Type" />
         </View>
+        {changes.length > 0 && (
+          <Card style={{ gap: space.xs }}>
+            <T variant="label">Adjusted from your ratings</T>
+            {changes.map((c) => <T key={c.muscle} color={colors.muted}>{muscleNames[c.muscle]}: one {c.by > 0 ? 'more set' : 'set fewer'} of {c.exercise}</T>)}
+          </Card>
+        )}
         <Card style={{ paddingVertical: space.sm }}>
           {routine.items.map((e, i) => (
             <Pressable key={e.name} accessibilityRole="button" accessibilityLabel={`How to do ${e.name}`} style={[styles.exercise, i > 0 && styles.divider]}

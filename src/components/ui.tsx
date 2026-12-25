@@ -6,7 +6,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/data/routines';
-import { tap } from '@/lib/haptics';
+import { press, tap } from '@/lib/haptics';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const useVariants = makeStyles(({ colors, fonts, dots }) => ({
@@ -79,7 +79,10 @@ export function Button({ title, onPress, icon, disabled, bg, color: textColor, s
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        press();
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.button, { backgroundColor: bg ?? colors.accent }, pressed && styles.pressed, disabled && styles.disabled, style,
       ]}
@@ -100,7 +103,10 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
       style={({ pressed }) => [styles.iconButton, { backgroundColor: bg ?? colors.surface }, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <Ionicons name={name} size={22} color={color ?? colors.ink} />
@@ -108,14 +114,14 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
   );
 }
 
-/** Row of mutually exclusive options. */
-export function Segments<V extends string>({ options, value, onChange }: {
-  options: readonly V[]; value: V; onChange: (v: V) => void;
+/** Row of mutually exclusive options. Null means none has been chosen yet. `dark` is for panels that are always dark. */
+export function Segments<V extends string>({ options, value, onChange, dark }: {
+  options: readonly V[]; value: V | null; onChange: (v: V) => void; dark?: boolean;
 }) {
   const { colors, fonts } = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.segments}>
+    <View style={[styles.segments, dark && { backgroundColor: colors.panel }]}>
       {options.map((o) => {
         const selected = o === value;
         return (
@@ -127,9 +133,9 @@ export function Segments<V extends string>({ options, value, onChange }: {
               tap();
               onChange(o);
             }}
-            style={[styles.segment, selected && { backgroundColor: colors.ink }]}
+            style={[styles.segment, selected && { backgroundColor: dark ? colors.onPanel : colors.ink }]}
           >
-            <T variant="small" numberOfLines={1} color={selected ? colors.onInk : colors.ink}
+            <T variant="small" numberOfLines={1} color={dark ? (selected ? colors.onFill : colors.onPanel) : selected ? colors.onInk : colors.ink}
               style={{ fontFamily: fonts.semibold }}>
               {o}
             </T>
@@ -140,16 +146,27 @@ export function Segments<V extends string>({ options, value, onChange }: {
   );
 }
 
+/** One of several things to pick, side by side. */
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={[styles.chip, selected && { backgroundColor: colors.ink }]}
+      onPress={() => {
+        tap();
+        onPress();
+      }}>
+      <T variant="small" color={selected ? colors.onInk : colors.ink}>{label}</T>
+    </Pressable>
+  );
+}
+
 /** A labelled value with minus and plus buttons. */
-export function Stepper({ label, value, onStep: step, atMin, dark }: {
+export function Stepper({ label, value, onStep, atMin, dark }: {
   label: string; value: string; onStep: (dir: 1 | -1) => void; atMin?: boolean; dark?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const onStep = (dir: 1 | -1) => {
-    tap();
-    step(dir);
-  };
   const bg = dark ? colors.panel : colors.bg;
   const color = dark ? colors.onPanel : colors.ink;
   return (
@@ -179,6 +196,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
+  chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.sunken, justifyContent: 'center' },
   segments: {
     flexDirection: 'row', backgroundColor: colors.sunken, borderRadius: radius.pill, padding: space.xs,
   },

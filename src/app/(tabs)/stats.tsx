@@ -6,6 +6,7 @@ import { StepsCard } from '@/components/StepsCard';
 import { TrendChart } from '@/components/TrendChart';
 import { Button, Card, Screen, Segments, T } from '@/components/ui';
 import { number, shortDate, useWeight } from '@/lib/format';
+import { tap } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { maxHistory } from '@/lib/records';
 import { useSteps } from '@/lib/steps';
@@ -73,6 +74,7 @@ export default function StatsScreen() {
           </Card>
         </>
       )}
+      <Button title="See your progress in 3D" icon="cube" onPress={() => router.push('/progress')} />
       <Button title="Personal records" icon="trophy" bg={colors.surface} onPress={() => router.push('/records')} />
       <Strength />
     </Screen>
@@ -103,7 +105,11 @@ function Strength() {
           </Card>
           <Card style={{ paddingVertical: space.sm }}>
             {bests.map((b, i) => (
-              <Pressable key={b.name} accessibilityRole="radio" accessibilityState={{ checked: b.name === name }} onPress={() => setPicked(b.name)}
+              <Pressable key={b.name} accessibilityRole="radio" accessibilityState={{ checked: b.name === name }}
+                onPress={() => {
+                  tap();
+                  setPicked(b.name);
+                }}
                 style={[styles.row, i > 0 && styles.divider]}>
                 <View style={[styles.pick, b.name === name && { backgroundColor: colors.accent }]} />
                 <View style={{ flex: 1 }}>

@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { IconButton, T } from '@/components/ui';
+import { Chip, IconButton, T } from '@/components/ui';
 import { defaultTarget, exercises, type Exercise } from '@/data/routines';
 import { tap } from '@/lib/haptics';
 import { toggleExercise, useStore } from '@/lib/store';
@@ -54,15 +54,7 @@ export default function ExercisesScreen() {
         />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={styles.chips}>
-        {muscles.map((m) => {
-          const on = m === muscle;
-          return (
-            <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: on }}
-              onPress={() => setMuscle(on ? null : m)} style={[styles.chip, on && { backgroundColor: colors.ink }]}>
-              <T variant="small" color={on ? colors.onInk : colors.ink}>{muscleNames[m]}</T>
-            </Pressable>
-          );
-        })}
+        {muscles.map((m) => <Chip key={m} label={muscleNames[m]} selected={m === muscle} onPress={() => setMuscle(m === muscle ? null : m)} />)}
       </ScrollView>
       <FlatList
         data={shown}
@@ -115,7 +107,6 @@ const useStyles = makeStyles(({ colors, fonts }) => ({
   },
   input: { flex: 1, minWidth: 0, height: 52, fontFamily: fonts.regular, fontSize: 16, color: colors.ink },
   chips: { gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md },
-  chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.sunken, justifyContent: 'center' },
   open: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: space.md },
   tick: { width: 52, height: '100%', alignItems: 'flex-end', justifyContent: 'center' },
   row: { height: ROW, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.sunken },

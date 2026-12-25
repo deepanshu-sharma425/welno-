@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line as Rule, Path } from 'react-native-svg';
+import { tap } from '@/lib/haptics';
 import { space, useTheme } from '@/theme';
 import { T } from './ui';
 
@@ -64,7 +65,10 @@ export function TrendChart({ points, dots = [], goal, show, caption, height = 17
             ))}
             {points.map((p, i) => (
               <Pressable key={p.at} accessibilityRole="button" accessibilityState={{ selected: i === index }} accessibilityLabel={`${caption(p)}: ${show(p.value)}`}
-                onPress={() => setPicked(i)} onHoverIn={() => setPicked(i)}
+                onPress={() => {
+                  tap();
+                  setPicked(i);
+                }} onHoverIn={() => setPicked(i)}
                 style={[styles.hit, { left: edges[i], width: (edges[i + 1] ?? width) - edges[i] }]} />
             ))}
           </>

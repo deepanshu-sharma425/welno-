@@ -4,14 +4,13 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dumbbell } from '@/components/Dumbbell';
 import { MetalText } from '@/components/MetalText';
-import { RecoveryView } from '@/components/RecoveryView';
 import { RoutineRow, SessionRow } from '@/components/rows';
 import { Button, Card, Screen, Segments, T } from '@/components/ui';
 import { builtIn } from '@/data/routines';
 import { editRoutine, startWorkout, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
 
-const views = ['Plans', 'Recovery', 'History'] as const;
+const views = ['Plans', 'History'] as const;
 type ViewName = (typeof views)[number];
 
 export default function WorkoutsScreen() {
@@ -23,7 +22,7 @@ export default function WorkoutsScreen() {
     </>
   );
   if (view === 'History') return <History header={header} />;
-  return <Screen>{header}{view === 'Plans' ? <Plans /> : <RecoveryView />}</Screen>;
+  return <Screen>{header}<Plans /></Screen>;
 }
 
 function Plans() {
@@ -55,6 +54,7 @@ function Plans() {
           router.push('/session');
         }}
       />
+      <Button title="Build one for me" icon="flash" bg={colors.surface} onPress={() => router.push('/generate')} />
       {routines.length > 0 && (
         <View style={{ gap: space.md }}>
           <T variant="heading">Your routines</T>

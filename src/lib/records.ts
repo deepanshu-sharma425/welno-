@@ -70,14 +70,28 @@ export function longestStreak(sessions: Session[], target: number) {
   return longest;
 }
 
-/** The most recent time an exercise was actually done. Sessions are kept newest first. */
-export function lastTime(name: string, sessions: Session[]): { log: ExerciseLog; at: number } | null {
-  for (const s of sessions) {
-    const log = s.exercises.find((e) => e.name === name && e.sets.length > 0);
-    if (log) return { log, at: s.startedAt };
+type Done = { log: ExerciseLog; at: number };
+const indexes = new WeakMap<Session[], Map<string, Done[]>>();
+/** Each time an exercise was done, in the order of `sessions`. The list is only read once, however many exercises ask. */
+export function timesDone(name: string, sessions: Session[]): Done[] {
+  let index = indexes.get(sessions);
+  if (!index) {
+    index = new Map();
+    for (const s of sessions) {
+      for (const log of s.exercises) {
+        if (!log.sets.length) continue;
+        const done = index.get(log.name);
+        if (done) done.push({ log, at: s.startedAt });
+        else index.set(log.name, [{ log, at: s.startedAt }]);
+      }
+    }
+    indexes.set(sessions, index);
   }
-  return null;
+  return index.get(name) ?? [];
 }
+
+/** The most recent time an exercise was actually done. Sessions are kept newest first. */
+export const lastTime = (name: string, sessions: Session[]): Done | null => timesDone(name, sessions)[0] ?? null;
 
 export type Bests = { kg: number; max: number; reps: number; seconds: number };
 export type RecordKind = 'Heaviest set' | 'Best estimated max' | 'Most reps' | 'Longest hold';
@@ -92,6 +106,7 @@ export function bestsOf(name: string, logs: ExerciseLog[]): Bests | null {
   for (const e of logs) if (e.name === name) for (const p of e.sets.flatMap((s) => s.parts)) bests = withPart(bests, p);
   return bests;
 }
+export const bestsIn = (name: string, sessions: Session[]) => bestsOf(name, timesDone(name, sessions).map((d) => d.log));
 const withPart = (b: Bests | null, p: Part): Bests => ({
   kg: Math.max(b?.kg ?? 0, p.kg), max: Math.max(b?.max ?? 0, oneRepMax(p)),
   // Reps are only a record without weight; with weight, the weight tells the story.

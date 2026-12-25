@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router } from 'expo-router';
@@ -6,9 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertPrompt } from '@/components/AlertPrompt';
 import { ExerciseCard } from '@/components/ExerciseCard';
+import { RatePrompt, soreOn } from '@/components/RateMuscle';
 import { Button, IconButton, T } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { clock, describePart, useWeight } from '@/lib/format';
+import { press } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { recordText, type SetRecord } from '@/lib/records';
 import { discardWorkout, elapsedMs, finishWorkout, get, setRest, toggleClock, useStore } from '@/lib/store';
@@ -28,6 +30,8 @@ export default function SessionScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const active = useStore((s) => s.active);
+  const sessions = useStore((s) => s.sessions);
+  const sore = useMemo(() => (active ? soreOn(active, sessions, active.startedAt) : null), [active, sessions]);
   const [open, setOpen] = useState(() => get().active?.exercises[0]?.name ?? '');
   const [rating, setRating] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -66,7 +70,10 @@ export default function SessionScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <T variant="title" color={colors.onPanel}>How hard was that?</T>
           {efforts.map(([value, label, detail]) => (
-            <Pressable key={value} accessibilityRole="button" onPress={() => finish(value)}
+            <Pressable key={value} accessibilityRole="button" onPress={() => {
+              press();
+              finish(value);
+            }}
               style={({ pressed }) => [styles.effort, pressed && { opacity: 0.75 }]}>
               <T variant="title" color={colors.light} style={{ width: 44 }}>{value}</T>
               <View style={{ flex: 1 }}>
@@ -79,11 +86,12 @@ export default function SessionScreen() {
       ) : (
         <>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            {active.exercises.map((e) => <ExerciseCard key={e.name} exercise={e} open={open === e.name} onToggle={toggle} onRecord={setRecord} />)}
+            {active.exercises.map((e) => <ExerciseCard key={e.name} exercise={e} open={open === e.name} sore={sore?.get(e.name)} onToggle={toggle} onRecord={setRecord} />)}
             <Button title="Add exercise" icon="add" bg={colors.panelRaised} color={colors.onPanel}
               onPress={() => router.push('/exercises?to=workout')} />
           </ScrollView>
           {record && <RecordBanner key={`${record.name}${record.part.kg}${record.part.reps}${record.part.seconds}`} record={record} onDone={hideRecord} />}
+          <RatePrompt />
           <RestTimer />
           {sets > 0 ? (
             <Button title="Finish workout" onPress={() => setRating(true)} />

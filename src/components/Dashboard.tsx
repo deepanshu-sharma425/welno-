@@ -2,11 +2,13 @@ import { useMemo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { number, useWeight } from '@/lib/format';
+import { tap } from '@/lib/haptics';
 import { isMinor, stepsInWorkout, walkingKcal } from '@/lib/calories';
 import { change, highlights, plateau, plateauAdvice, wantsLess, weekSoFar, weeklyAverages, weightPlan, type Compared } from '@/lib/insights';
 import { bmi } from '@/lib/nutrition';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
+import { useBurn } from '@/lib/use-burn';
 import { dayKey, lastDays, muscleNames, recovery, totalsByDay } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Line } from './Line';
@@ -26,6 +28,7 @@ export function Dashboard({ now }: { now: number }) {
   const { kg, cm, weights, target, goal, born } = useStore((s) => s.profile);
   const steps = useSteps();
   const weight = useWeight();
+  const real = useBurn(now);
 
   const { week, days, ready, notes } = useMemo(() => {
     const totals = totalsByDay(sessions);
@@ -68,7 +71,9 @@ export function Dashboard({ now }: { now: number }) {
         <Tile label="Burned" color={data.kcal} value={`${number(week.kcal.now)} kcal`} detail={versus(week.kcal)} to="/stats" />
         <Tile label="Training time" color={data.minutes} value={`${number(Math.round(week.minutes.now))} min`} detail={versus(week.minutes)} to="/stats" />
         <Tile label="Weight lifted" value={weight.show(Math.round(week.volume.now))} detail={versus(week.volume)} to="/stats" />
-        <Tile label="Muscles ready" value={`${ready} of ${Object.keys(muscleNames).length}`} detail="Recovered" to="/workouts" />
+        <Tile label="Muscles ready" value={`${ready} of ${Object.keys(muscleNames).length}`} detail="Recovered" to="/recovery" />
+        <Tile label="Real daily burn" color={data.kcal} value={real.kcal === null ? 'Not enough logged yet' : `${number(real.kcal)} kcal`} to="/burn"
+          detail={real.kcal === null ? 'Log food and weight for two weeks to find it' : 'Everything you burn in a day, from your food and weight'} />
       </View>
       <Button title={due ? 'Time to weigh in' : 'Update weight'} icon="scale-outline" bg={due ? undefined : colors.surface} onPress={() => router.push('/weight')} />
       {stuck !== null && (
@@ -94,7 +99,11 @@ function Tile({ label, value, detail, to, color, children }: { color?: string; l
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`} onPress={() => router.navigate(to)}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`}
+      onPress={() => {
+        tap();
+        router.navigate(to);
+      }}
       style={({ pressed }) => [styles.tile, pressed && { opacity: 0.75 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {color && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />}

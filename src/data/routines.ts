@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react';
 import type Ionicons from '@expo/vector-icons/Ionicons';
-import { categoryOf, restFor, type Category, type ExerciseLog, type Goal, type Kind, type Muscle, type Part } from '@/lib/training';
+import { categoryOf, setSeconds, type Category, type ExerciseLog, type Goal, type Kind, type Muscle } from '@/lib/training';
 import rows from './exercises.json';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export type Exercise = { name: string; equipment: string; kind: Kind; primary: Muscle[]; secondary: Muscle[] };
-export type Target = Part & { sets: number };
+export type Target = ExerciseLog['target'];
 export type RoutineItem = Target & { name: string };
 export type Routine = { id: string; title: string; summary: string; items: RoutineItem[]; custom?: boolean };
 
@@ -31,23 +31,18 @@ export function defaultTarget(e: Exercise): Target {
   return { sets: 3, reps: 10, kg: startKg[e.equipment] ?? 0, seconds: 0 };
 }
 
-export function toLog({ name, sets, reps, kg, seconds }: RoutineItem): ExerciseLog {
+export function toLog({ name, ...target }: RoutineItem): ExerciseLog {
   const e = findExercise(name);
   return {
     name, kind: e?.kind ?? 'reps', primary: e?.primary ?? [], secondary: e?.secondary ?? [],
-    target: { sets, reps, kg, seconds }, sets: [],
+    target, sets: [],
   };
 }
 
 export const categoryFor = (r: Routine): Category => categoryOf(r.items.map((i) => findExercise(i.name)?.kind ?? 'reps'));
 
-/** Each set takes its work, the rest that suits the exercise, and half a minute to set up. Timed work only needs 20 seconds between. */
-export const minutesFor = (r: Routine, goal: Goal = 'Build muscle') =>
-  Math.max(1, Math.round(r.items.reduce((n, i) => {
-    const e = findExercise(i.name);
-    const between = i.seconds || !e ? 20 : restFor(e, goal) + 30;
-    return n + i.sets * ((i.seconds || i.reps * 3.5) + between);
-  }, 0) / 60));
+export const minutesFor = (r: Pick<Routine, 'items'>, goal: Goal = 'Build muscle') =>
+  Math.max(1, Math.round(r.items.reduce((n, i) => n + i.sets * setSeconds(i, findExercise(i.name), goal), 0) / 60));
 
 const lift = (name: string, sets: number, reps: number, kg = 0): RoutineItem => ({ name, sets, reps, kg, seconds: 0 });
 const timed = (name: string, sets: number, seconds: number): RoutineItem => ({ name, sets, reps: 0, kg: 0, seconds });

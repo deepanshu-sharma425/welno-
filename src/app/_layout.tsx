@@ -103,10 +103,14 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="weight" />
+            <Stack.Screen name="weigh-ins" />
             <Stack.Screen name="records" />
             <Stack.Screen name="exercises" />
             <Stack.Screen name="exercise" />
             <Stack.Screen name="routine" />
+            <Stack.Screen name="generate" />
+            <Stack.Screen name="progress" />
+            <Stack.Screen name="burn" />
             <Stack.Screen name="food/add" />
             <Stack.Screen name="food/amount" />
             <Stack.Screen name="food/create" />

@@ -97,15 +97,17 @@ export function HeatReplay({ frames }: { frames: HeatFrame[] }) {
   );
 }
 
-export function HeatLegend({ low, high }: { low: string; high: string }) {
-  const { colors, heat: heat_ } = useTheme();
+/** `dark` is for panels that are always dark. */
+export function HeatLegend({ low, high, dark }: { low: string; high: string; dark?: boolean }) {
+  const { colors, heat, panelHeat } = useTheme();
+  const color = dark ? colors.onPanelMuted : colors.muted;
   return (
     <View style={styles.legend}>
-      <T variant="small" color={colors.muted}>{low}</T>
+      <T variant="small" color={color}>{low}</T>
       <View style={styles.ramp}>
-        {Array.from({ length: 12 }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: heat_(i / 11) }} />)}
+        {Array.from({ length: 12 }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: (dark ? panelHeat : heat)(i / 11) }} />)}
       </View>
-      <T variant="small" color={colors.muted}>{high}</T>
+      <T variant="small" color={color}>{high}</T>
     </View>
   );
 }

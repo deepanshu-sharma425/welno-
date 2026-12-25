@@ -49,6 +49,7 @@ export default function FoodScreen() {
         <IconButton name="chevron-forward" label="Next day" disabled={day === today} onPress={() => go(1)} />
       </View>
       <FoodSummary day={day} />
+      <Button title="What you really burn" icon="flame" bg={colors.surface} onPress={() => router.push('/burn')} />
       <View style={{ gap: space.md }}>
         <View style={styles.row}>
           <T variant="heading" style={{ flex: 1 }}>Saved meals</T>

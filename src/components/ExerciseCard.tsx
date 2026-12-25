@@ -4,19 +4,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { syncSoon } from '@/lib/api';
 import { describePart, describeSet, duration, shortDate, useWeight } from '@/lib/format';
-import { celebrate, success } from '@/lib/haptics';
+import { celebrate, success, tap } from '@/lib/haptics';
 import { nextStep, suggestPart } from '@/lib/progression';
-import { bestsOf, lastTime, recordsBySet, type SetRecord } from '@/lib/records';
+import { bestsIn, lastTime, recordsBySet, type SetRecord } from '@/lib/records';
 import { logDrop, logSet, removeExercise, undoSet, useStore } from '@/lib/store';
-import { nextDrop, type ExerciseLog, type Part } from '@/lib/training';
+import { nextDrop, type ExerciseLog, type Muscle, type Part } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { ExercisePhoto } from './ExercisePhoto';
+import { SorePrompt } from './RateMuscle';
 import { Button, IconButton, Stepper, T } from './ui';
 
 const same = (a: Part, b: Part) => a.reps === b.reps && a.kg === b.kg && a.seconds === b.seconds;
 
-export const ExerciseCard = memo(function ExerciseCard({ exercise, open, onToggle, onRecord }: {
-  exercise: ExerciseLog; open: boolean; onToggle: (name: string) => void; onRecord: (record: SetRecord & { name: string }) => void;
+export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, onToggle, onRecord }: {
+  exercise: ExerciseLog; open: boolean; /** The muscle to ask about soreness, if this is the place to. */ sore?: Muscle; onToggle: (name: string) => void; onRecord: (record: SetRecord & { name: string }) => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -24,7 +25,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, onToggl
   const weight = useWeight();
   const sessions = useStore((s) => s.sessions);
   const last = useMemo(() => lastTime(name, sessions), [name, sessions]);
-  const bests = useMemo(() => bestsOf(name, sessions.flatMap((s) => s.exercises)), [name, sessions]);
+  const bests = useMemo(() => bestsIn(name, sessions), [name, sessions]);
   const records = useMemo(() => recordsBySet(sets, bests), [sets, bests]);
   const suggestion = (i: number) => suggestPart(i, target, last?.log ?? null, (kg) => weight.step(kg, 1));
 
@@ -69,7 +70,11 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, onToggl
 
   return (
     <View style={styles.card}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => onToggle(name)} style={styles.head}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.head}
+        onPress={() => {
+          tap();
+          onToggle(name);
+        }}>
         <ExercisePhoto name={name} done={complete} />
         <View style={{ flex: 1 }}>
           <T variant="label" color={colors.onPanel}>{name}</T>
@@ -80,6 +85,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, onToggl
 
       {open && (
         <View style={styles.body}>
+          {sore && <SorePrompt muscle={sore} />}
           <Button title="How to do it" icon="help-circle-outline" bg={colors.panel} color={colors.onPanel} style={styles.action}
             onPress={() => router.push({ pathname: '/exercise', params: { name } })} />
           {last && <Advice last={last.log} at={last.at} first={suggestion(0)} target={target} />}

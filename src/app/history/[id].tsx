@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { HeatReplay } from '@/components/HeatBody';
+import { MuscleRatings } from '@/components/RateMuscle';
 import { Rings } from '@/components/Rings';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
@@ -77,6 +78,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
       {result.strengths.length > 0 && <Findings title="What went well" icon="checkmark-circle" color={colors.ink} items={result.strengths} />}
 
       <NextTime session={session} />
+      <MuscleRatings session={session} />
       <CoachNote session={session} result={result} />
       <Compare session={session} previous={previous} />
       <Card><HeatReplay frames={frames} /></Card>

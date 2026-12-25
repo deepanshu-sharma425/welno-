@@ -21,10 +21,12 @@ type Props = {
   onChange: (index: number) => void;
   /** Report every mark as it passes, for screens with their own save button. */
   live?: boolean;
+  /** What the two buttons are called, when "less" and "more" don't suit. */
+  buttons?: readonly [back: string, on: string];
 };
 
 /** A dial to flick through, with a light tick at every mark. */
-export function Ruler({ label, count, every, value, format, mark, onChange, live = false }: Props) {
+export function Ruler({ label, count, every, value, format, mark, onChange, live = false, buttons = [`Less ${label.toLowerCase()}`, `More ${label.toLowerCase()}`] }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const scroller = useRef<ScrollViewInstance>(null);
@@ -83,12 +85,12 @@ export function Ruler({ label, count, every, value, format, mark, onChange, live
   return (
     <View style={{ gap: space.md }}>
       <View style={styles.top}>
-        <IconButton name="remove" label={`Less ${label.toLowerCase()}`} bg={colors.bg} disabled={shown <= 0} onPress={() => nudge(-1)} />
+        <IconButton name="remove" label={buttons[0]} bg={colors.bg} disabled={shown <= 0} onPress={() => nudge(-1)} />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <T variant="small" color={colors.muted}>{label}</T>
           <T variant="title" numberOfLines={1}>{format(shown)}</T>
         </View>
-        <IconButton name="add" label={`More ${label.toLowerCase()}`} bg={colors.bg} disabled={shown >= count - 1} onPress={() => nudge(1)} />
+        <IconButton name="add" label={buttons[1]} bg={colors.bg} disabled={shown >= count - 1} onPress={() => nudge(1)} />
       </View>
       <View
         accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: format(shown) }}

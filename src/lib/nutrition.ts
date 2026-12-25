@@ -73,11 +73,14 @@ const byWeight: Record<Goal, [number, number]> = { 'Build muscle': [35, 1.8], 'L
 /** How far from break-even each goal eats. */
 const surplus: Record<Goal, number> = { 'Build muscle': 1.1, 'Lose fat': 0.8, 'Get stronger': 1.05 };
 
+/** What a day burns by the textbook: resting energy times an activity factor from gym days. */
+export const usualBurn = (resting: number, gymDays: number) => resting * (1.35 + 0.05 * gymDays);
+
 /**
- * Daily targets as a starting point. With an age, energy is resting energy (Mifflin-St Jeor) times an activity factor
- * from gym days; without one it falls back to kcal per kg.
+ * Daily targets as a starting point. A measured burn is used when there is one. Otherwise, with an age, energy is resting
+ * energy (Mifflin-St Jeor) times an activity factor from gym days; without one it falls back to kcal per kg.
  */
-export function suggestFood({ goal, gymDays = 3, ...person }: Pick<Person, 'kg' | 'cm'> & Partial<Person> & { goal: Goal; gymDays?: number }): Macros {
+export function suggestFood({ goal, gymDays = 3, burn = null, ...person }: Pick<Person, 'kg' | 'cm'> & Partial<Person> & { goal: Goal; gymDays?: number; burn?: number | null }): Macros {
   const { kg, cm, born = null, sex = null } = person;
   const minor = isMinor(born);
   // Never suggest eating less to someone who is still growing or already below the usual range.
@@ -88,7 +91,7 @@ export function suggestFood({ goal, gymDays = 3, ...person }: Pick<Person, 'kg' 
   const size = kg > usual ? usual + (kg - usual) * 0.4 : kg;
   const to = (n: number, step: number) => Math.round(n / step) * step;
   const resting = restingKcal({ kg, cm, born, sex });
-  const energy = born === null ? size * perKg : resting * (1.35 + 0.05 * gymDays) * surplus[plan];
+  const energy = burn !== null ? burn * surplus[plan] : born === null ? size * perKg : usualBurn(resting, gymDays) * surplus[plan];
   // Eating less than the body uses at rest is for a doctor to plan.
   const kcal = Math.max(born === null ? 1200 : Math.max(1200, Math.ceil(resting / 50) * 50), to(energy, 50));
   const protein = to(size * proteinPerKg, 5);

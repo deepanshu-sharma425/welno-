@@ -11,7 +11,9 @@ import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store'
 import { sync } from '@/lib/api';
 import { tap } from '@/lib/haptics';
 import { restingKcal } from '@/lib/calories';
+import { useNow } from '@/lib/hooks';
 import { suggestFood } from '@/lib/nutrition';
+import { useBurn } from '@/lib/use-burn';
 import { space, useTheme, type Series } from '@/theme';
 
 const chartColors = ['Colourful', 'One colour'] as const;
@@ -92,6 +94,7 @@ function FoodGoals() {
   const { colors } = useTheme();
   const goals = useStore((s) => s.foodGoals);
   const profile = useStore((s) => s.profile);
+  const { kcal: burn } = useBurn(useNow(60_000));
   const step = (key: keyof typeof goals, by: number, min: number) => (d: 1 | -1) =>
     saveFoodGoals({ ...goals, [key]: Math.max(min, goals[key] + d * by) });
   return (
@@ -102,10 +105,11 @@ function FoodGoals() {
         <Stepper label="Carbs" value={`${goals.carbs} g`} atMin={goals.carbs <= 50} onStep={step('carbs', 5, 50)} />
         <Stepper label="Fat" value={`${goals.fat} g`} atMin={goals.fat <= 20} onStep={step('fat', 5, 20)} />
         <Button title="Suggest for my goal" bg={colors.bg} onPress={() => {
-          saveFoodGoals(suggestFood(get().profile));
+          saveFoodGoals(suggestFood({ ...get().profile, burn }));
         }} />
         <T variant="small" color={colors.muted}>
-          {profile.born === null ? 'Suggestions use your weight and goal. Add your birth year above for a closer one.'
+          {burn !== null ? `Suggestions start from the ${number(burn)} kcal a day your food and weight logs show you burn. Training is already in it, so don’t add workout calories on top.`
+            : profile.born === null ? 'Suggestions use your weight and goal. Add your birth year above for a closer one.'
             : `Your body uses about ${number(Math.round(restingKcal(profile) / 10) * 10)} kcal a day at rest. Suggestions add your gym days and goal to that, so don’t add workout calories on top.`}
           {' '}They’re rough estimates, not medical advice.
         </T>

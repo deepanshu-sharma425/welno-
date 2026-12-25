@@ -1,11 +1,9 @@
-/** Points on the surface of a dumbbell, 4 numbers each: x, y, z and brightness. The bar runs along x. */
-export function dumbbellPoints(count: number): Float32Array {
-  // Same cloud every time, so it never flickers between visits.
-  let seed = 7;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+import { Cloud, repeatable, type Model } from './cloud.ts';
+
+/** A dumbbell with its bar along x. It is see-through, so its points don't say which way they face. */
+function build(): Model {
+  const cloud = new Cloud();
+  const random = repeatable();
   // Half of the outline as [distance along the bar, radius]; it is spun around the bar and mirrored.
   const outline: [number, number][] = [
     [0, 0.13], [0.36, 0.15], [0.5, 0.12], [0.52, 0.5], [0.56, 0.58], [0.68, 0.58], [0.72, 0.52], [0.74, 0.44],
@@ -18,8 +16,7 @@ export function dumbbellPoints(count: number): Float32Array {
   const area = areas.reduce((a, b) => a + b, 0);
   const rims = [[0.52, 0.55], [0.7, 0.57], [0.78, 0.54], [0.94, 0.54], [1.02, 0.45], [1.17, 0.43], [1.19, 0.2]];
 
-  const points = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) {
+  while (!cloud.full) {
     let x: number, r: number, bright: number;
     if (random() < 0.24) {
       // Edges catch the light.
@@ -36,7 +33,10 @@ export function dumbbellPoints(count: number): Float32Array {
     }
     const angle = random() * Math.PI * 2;
     const side = random() < 0.5 ? -1 : 1;
-    points.set([x * side, r * Math.cos(angle), r * Math.sin(angle), bright], i * 4);
+    cloud.add(x * side, r * Math.cos(angle), r * Math.sin(angle), bright);
   }
-  return points;
+  return { key: 'dumbbell', points: cloud.points, lean: true };
 }
+
+let made: Model | undefined;
+export const dumbbell = () => (made ??= build());

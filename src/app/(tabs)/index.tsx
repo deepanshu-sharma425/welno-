@@ -11,6 +11,7 @@ import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { builtIn, findExercise, goals } from '@/data/routines';
 import { workoutGoal } from '@/lib/calories';
 import { number } from '@/lib/format';
+import { tap } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { useSteps } from '@/lib/steps';
 import { addWater, useStore, waterOn } from '@/lib/store';
@@ -60,7 +61,11 @@ export default function HomeScreen() {
           const on = key === selected;
           return (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={date.toDateString()}
-              accessibilityState={{ selected: on }} onPress={() => setPicked(key)}
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                tap();
+                setPicked(key);
+              }}
               style={[styles.day, on && { backgroundColor: colors.ink }]}>
               <T variant="small" color={on ? colors.onInkMuted : colors.muted}>{date.toLocaleDateString('en', { weekday: 'narrow' })}</T>
               <T variant="label" color={on ? colors.onInk : colors.ink}>{date.getDate()}</T>
@@ -132,6 +137,7 @@ export default function HomeScreen() {
                   {next.ready ? 'Picked because these muscles have recovered.' : 'Your least tired option. A rest day would be fine too.'}
                 </T>
               )}
+              <Button title="Build one for me" icon="flash" bg={colors.surface} onPress={() => router.push('/generate')} />
             </>
           )}
         </View>

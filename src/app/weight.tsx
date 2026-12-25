@@ -11,7 +11,7 @@ import { useNow } from '@/lib/hooks';
 import { isMinor } from '@/lib/calories';
 import { plateau, plateauAdvice, wantsLess, weeklyAverages, weightPlan } from '@/lib/insights';
 import { bmi } from '@/lib/nutrition';
-import { deleteWeighIn, saveProfile, useStore } from '@/lib/store';
+import { saveProfile, useStore } from '@/lib/store';
 import { useSteps } from '@/lib/steps';
 import { dayKey, lastDays } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -28,7 +28,7 @@ export default function WeightScreen() {
   const { kg, cm, weights, target, goal, born } = useStore((s) => s.profile);
   const steps = useSteps();
   const [reading, setReading] = useState<number | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [savedNow, setSaved] = useState(false);
   const [editing, setEditing] = useState(false);
   useEffect(() => () => void sync(), []);
 
@@ -39,6 +39,8 @@ export default function WeightScreen() {
   const minor = isMinor(born);
   const stuck = plateau(weights, now, { losing: !minor && wantsLess(kg, target, goal), lowest: bmi(kg, cm).low });
   const loggedToday = weights[dayKey(now)] !== undefined;
+  // Today's weigh-in can be deleted from the history while this screen waits underneath.
+  const saved = savedNow && loggedToday;
 
   return (
     <Screen bottomInset>
@@ -59,6 +61,7 @@ export default function WeightScreen() {
           setSaved(true);
           void sync();
         }} />
+        <Button title="Weight history" icon="time-outline" bg={colors.bg} onPress={() => router.push('/weigh-ins')} />
       </Card>
 
       {editing ? <TargetEditor onDone={() => setEditing(false)} /> : target ? (
@@ -110,32 +113,6 @@ export default function WeightScreen() {
         </Card>
       )}
 
-      {days.length > 0 && (
-        <View style={{ gap: space.md }}>
-          <T variant="heading">Weigh-ins</T>
-          <Card style={{ paddingVertical: space.sm }}>
-            {days.slice(-14).reverse().map((day, i) => {
-              const before = days[days.indexOf(day) - 1];
-              return (
-                <View key={day} style={[styles.row, i > 0 && styles.divider]}>
-                  <View style={{ flex: 1 }}>
-                    <T variant="label">{weight.show(weights[day])}</T>
-                    <T variant="small" color={colors.muted}>
-                      {new Date(time(day)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
-                      {before ? `, ${signed(weights[day] - weights[before], weight.show)}` : ''}
-                    </T>
-                  </View>
-                  {days.length > 1 && <IconButton name="trash-outline" label={`Delete weigh-in from ${day}`} bg={colors.bg} onPress={() => {
-                    deleteWeighIn(day);
-                    setReading(null);
-                    setSaved(false);
-                  }} />}
-                </View>
-              );
-            })}
-          </Card>
-        </View>
-      )}
       <T variant="small" color={colors.muted}>Weight moves up and down by a kilo or two from day to day. Weigh in at the same time of day and watch the trend.</T>
       {!minor && bmi(kg, cm).band === 'Below' && <T variant="small" color={colors.muted}>You’re below the usual range for your height, so targets start at the bottom of it.</T>}
     </Screen>
@@ -181,6 +158,4 @@ const useStyles = makeStyles(({ colors }) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   track: { height: 14, borderRadius: radius.pill, backgroundColor: colors.sunken, overflow: 'hidden' },
   fill: { height: 14, borderRadius: radius.pill, backgroundColor: colors.accent },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: space.sm },
-  divider: { borderTopWidth: 1, borderTopColor: colors.bg },
 }));

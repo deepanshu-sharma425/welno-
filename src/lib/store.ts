@@ -5,13 +5,15 @@ import { randomUUID } from 'expo-crypto';
 import { defaultTarget, findExercise, forGoal, minutesFor, toLog, type Routine, type RoutineItem } from '@/data/routines';
 import type { Look } from '@/theme';
 import { activeKcal, weightOn, type Sex } from './calories';
+import { adapt } from './adapt';
+import type { Gear } from '@/data/staples';
 import type { WeightTarget } from './insights';
 import { starters, type MealItem, type SavedMeal } from './meals';
 import type { Food, FoodEntry, Macros } from './nutrition';
-import { bestsOf, recordsBySet } from './records';
+import { bestsIn, recordsBySet } from './records';
 import { setsFrom, type SetRow } from './set-log';
 import { setLog } from './set-store';
-import { categoryOf, dayKey, restFor, type Goal, type ExerciseLog, type Part, type Session, type SetEntry } from './training';
+import { categoryOf, dayKey, restFor, type Feedback, type Goal, type ExerciseLog, type Muscle, type Part, type Rating, type Session, type SetEntry } from './training';
 
 export type CoachNote = { summary: string; next: string[] };
 export type Account = { id: string; name: string; email: string; /** The login ran out; data here is still theirs. */ expired?: boolean };
@@ -29,6 +31,7 @@ export type Active = {
   /** When the current rest ends, and what comes after it. */
   restUntil?: number | null;
   upNext?: string;
+  feedback?: Feedback;
 };
 type State = {
   sessions: Session[];
@@ -62,6 +65,9 @@ type State = {
     goal: Goal;
     /** Days a week this person plans to train. */
     gymDays: number;
+    /** What the workout generator may use, and how long it plans for. */
+    gear: Gear[];
+    minutes: number;
     /** True once first-time setup is finished. */
     ready: boolean;
   };
@@ -82,7 +88,7 @@ const initial: State = {
   sessions: [], routines: [], draft: null, active: null, notes: {}, water: { day: '', count: 0 },
   food: {}, customFoods: [], foodGoals: { kcal: 2000, protein: 100, carbs: 250, fat: 65 }, foodPending: [], customFoodsPending: false,
   savedMeals: starters, mealsPending: false, setsWaiting: 0,
-  profile: { kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, ready: false }, profilePending: false,
+  profile: { kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
   look: { mode: 'System', accent: 'Red', dots: true, haptics: true, vivid: true, alerts: true }, account: null, needsPull: false, pending: [], routinesPending: false,
 };
 const PREFIX = 'fitness.';
@@ -205,16 +211,38 @@ export const saveMeal = (name: string, items: MealItem[]) =>
 export const deleteMeal = (id: string) => set({ savedMeals: state.savedMeals.filter((m) => m.id !== id), mealsPending: true });
 
 // Active workout
-export function startWorkout(plan?: Routine) {
-  const routine = plan && forGoal(plan, state.profile.goal);
+/** A routine as it stands today: fitted to the goal, with the sets that ratings have added or taken away. */
+export function planFor(r: Routine, goal: Goal, sessions: Session[], now: number) {
+  const fitted = forGoal(r, goal);
+  const { items, changes } = adapt(fitted.items, r.id, sessions, now);
+  return { routine: { ...fitted, items }, changes };
+}
+function begin(title: string, items: RoutineItem[] = [], planId: string | null = null) {
   const now = Date.now();
   set({
     active: {
-      id: randomUUID(), planId: routine?.id ?? null, title: routine?.title ?? 'My workout',
-      plannedMinutes: routine ? minutesFor(routine, state.profile.goal) : null, startedAt: now, banked: 0, resumedAt: now,
-      exercises: routine?.items.map(toLog) ?? [],
+      id: randomUUID(), planId, title, plannedMinutes: items.length ? minutesFor({ items }, state.profile.goal) : null,
+      startedAt: now, banked: 0, resumedAt: now, exercises: items.map(toLog),
     },
   });
+}
+export function startWorkout(plan?: Routine) {
+  if (!plan) return begin('My workout');
+  const { routine } = planFor(plan, state.profile.goal, state.sessions, Date.now());
+  begin(routine.title, routine.items, routine.id);
+}
+/** Starts a workout that isn't one of the routines. */
+export const startBuilt = (title: string, items: RoutineItem[]) => begin(title, items);
+
+/** Records how a muscle felt, in the workout under way or in a finished one. */
+export function rateMuscle(muscle: Muscle, rating: Rating, sessionId?: string) {
+  const add = (feedback?: Feedback): Feedback => ({ ...feedback, [muscle]: { ...feedback?.[muscle], ...rating } });
+  if (sessionId) {
+    set({
+      sessions: state.sessions.map((s) => (s.id === sessionId ? { ...s, feedback: add(s.feedback) } : s)),
+      pending: [...new Set([...state.pending, sessionId])],
+    });
+  } else if (state.active) set({ active: { ...state.active, feedback: add(state.active.feedback) } });
 }
 export function discardWorkout() {
   if (state.active) setLog.discard(state.active.id, Date.now());
@@ -258,7 +286,7 @@ export function logSet(name: string, parts: Part[]) {
   editExercise(name, (s) => [...s, { parts }]);
   rest(name);
   const sets = state.active?.exercises.find((e) => e.name === name)?.sets ?? [];
-  return recordsBySet(sets, bestsOf(name, state.sessions.flatMap((s) => s.exercises))).at(-1) ?? null;
+  return recordsBySet(sets, bestsIn(name, state.sessions)).at(-1) ?? null;
 }
 /** Carries the last set on with another weight. */
 export function logDrop(name: string, part: Part) {
@@ -291,7 +319,7 @@ export function finishWorkout(effort: number): string | null {
   const category = categoryOf(a.exercises.map((e) => e.kind));
   const session = countKcal({
     id: a.id, planId: a.planId, goal: state.profile.goal, title: a.title, category, plannedMinutes: a.plannedMinutes, startedAt: a.startedAt,
-    seconds, effort, kcal: 0, exercises: a.exercises,
+    seconds, effort, kcal: 0, exercises: a.exercises, ...(a.feedback && { feedback: a.feedback }),
   });
   set({ sessions: [session, ...state.sessions], active: null, pending: [...state.pending, session.id] });
   return session.id;
@@ -313,6 +341,9 @@ export function toggleExercise(to: 'workout' | 'routine', item: RoutineItem) {
 // Routines
 export const editRoutine = (r?: Routine) =>
   set({ draft: r ?? { id: randomUUID(), title: '', summary: 'Your routine', items: [], custom: true } });
+/** Keeps a generated workout as a routine. */
+export const keepRoutine = (title: string, items: RoutineItem[]) =>
+  set({ routines: [{ id: randomUUID(), title, summary: 'Built for you', items, custom: true }, ...state.routines], routinesPending: true });
 export function saveDraft() {
   const d = state.draft;
   if (!d) return;

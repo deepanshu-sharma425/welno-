@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { change, highlights, plateau, plateauAdvice, wantsLess, weekSoFar, weeklyAverages, weightPlan } from '../src/lib/insights.ts';
+import { change, highlights, plateau, plateauAdvice, wantsLess, weekSoFar, weighInsByMonth, weeklyAverages, weightPlan } from '../src/lib/insights.ts';
 import type { Muscle, Session } from '../src/lib/training.ts';
 
 const at = (day: number, hour = 12) => new Date(2026, 5, day, hour).getTime(); // 15 June 2026 is a Monday.
@@ -29,6 +29,17 @@ test('weekly averages count back from today and skip empty weeks', () => {
   assert.equal(new Date(weeks[2].at).getDate(), 17);
   assert.deepEqual(weeklyAverages({}, at(17)), []);
   assert.equal(weeklyAverages(weights, at(17), 1).length, 1);
+});
+
+test('weight history lists every weigh-in newest first, by month', () => {
+  // Saved out of order on purpose, across a year end.
+  const months = weighInsByMonth({ '2026-01-02': 81, '2025-12-30': 82, '2025-12-10': 83, '2026-01-20': 81 });
+  assert.deepEqual(months.map((m) => [new Date(m.at).getFullYear(), new Date(m.at).getMonth(), m.average]), [[2026, 0, 81], [2025, 11, 82.5]]);
+  assert.deepEqual(months.flatMap((m) => m.data.map((w) => [w.day, w.kg, w.change])), [
+    ['2026-01-20', 81, 0], ['2026-01-02', 81, -1], ['2025-12-30', 82, -1], ['2025-12-10', 83, null],
+  ]);
+  assert.equal(new Date(months[0].data[0].at).getDate(), 20);
+  assert.deepEqual(weighInsByMonth({}), []);
 });
 
 test('one odd weigh-in barely moves the pace', () => {

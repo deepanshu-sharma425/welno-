@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { tap } from '@/lib/haptics';
 import { radius, space, useTheme } from '@/theme';
 import { T } from './ui';
 
@@ -18,7 +19,10 @@ export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
           accessibilityRole="button"
           accessibilityLabel={b.description}
           accessibilityState={{ selected: i === selected }}
-          onPress={() => onSelect(i)}
+          onPress={() => {
+            tap();
+            onSelect(i);
+          }}
           style={styles.column}
         >
           <View style={{ height, justifyContent: 'flex-end' }}>

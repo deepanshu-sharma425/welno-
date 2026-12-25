@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { categoryFor, categoryIcon, minutesFor, type Routine } from '@/data/routines';
+import { tap } from '@/lib/haptics';
 import type { Category, Session } from '@/lib/training';
 import { setCount } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -16,7 +17,11 @@ export function LinkRow({ category, title, detail, trailing, onPress }: {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
+    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}
+      onPress={() => {
+        tap();
+        onPress();
+      }}>
       <IconTile name={categoryIcon[category]} bg={colors[categoryColor[category]]} color={colors.onFill} />
       <View style={{ flex: 1 }}>
         <T variant="label" numberOfLines={2}>{title}</T>

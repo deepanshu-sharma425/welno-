@@ -17,9 +17,18 @@ export type ExerciseLog = {
   kind: Kind;
   primary: Muscle[];
   secondary: Muscle[];
-  target: Part & { sets: number };
+  /** `planned` is what the routine asked for, when ratings have since changed the number of sets. */
+  target: Part & { sets: number; planned?: number };
   sets: SetEntry[];
 };
+
+export const pumps = ['Low', 'Good', 'Great'] as const;
+export const workloads = ['Too little', 'Just right', 'Too much'] as const;
+export const soreness = ['Not sore', 'Just healed', 'Still sore'] as const;
+/** How a muscle felt. Pump and work are about this workout; `sore` is about the one before it. */
+export type Rating = { pump?: (typeof pumps)[number]; work?: (typeof workloads)[number]; sore?: (typeof soreness)[number] };
+export type Feedback = Partial<Record<Muscle, Rating>>;
+
 export type Session = {
   id: string;
   planId: string | null;
@@ -36,6 +45,7 @@ export type Session = {
   /** Which calorie method worked out `kcal`, so older workouts can be brought up to date. */
   kcalV?: number;
   exercises: ExerciseLog[];
+  feedback?: Feedback;
 };
 
 export const muscleNames: Record<Muscle, string> = {
@@ -57,6 +67,10 @@ export function restFor(e: Exertion, goal: Goal): number {
   if (!big) return 60;
   return goal === 'Lose fat' || e.secondary.length === 1 ? 90 : 120;
 }
+
+/** Seconds one planned set takes: the work, then the rest that suits it and half a minute to set up. Timed work only needs 20 seconds between. */
+export const setSeconds = (p: Part, e: Exertion | undefined, goal: Goal) =>
+  (p.seconds || p.reps * 3.5) + (p.seconds || !e ? 20 : restFor(e, goal) + 30);
 
 /** The kind that most exercises share decides the category. */
 export function categoryOf(kinds: Kind[]): Category {
@@ -117,7 +131,7 @@ export type Recovery = { muscle: Muscle; recovered: number; hoursLeft: number };
 export function recovery(sessions: Session[], at: number): Recovery[] {
   const tired: Partial<Record<Muscle, Recovery>> = {};
   for (const s of sessions) {
-    const elapsed = (at - s.startedAt - s.seconds * 1000) / HOUR;
+    const elapsed = (at - endOf(s)) / HOUR;
     if (elapsed >= 72) continue;
     const heat = heatFrames(s.exercises).at(-1)?.heat ?? {};
     for (const muscle of Object.keys(heat) as Muscle[]) {
@@ -127,6 +141,33 @@ export function recovery(sessions: Session[], at: number): Recovery[] {
     }
   }
   return Object.values(tired).sort((a, b) => b.hoursLeft - a.hoursLeft);
+}
+
+const DAY = 24 * HOUR;
+const endOf = (s: Session) => s.startedAt + s.seconds * 1000;
+
+/** Hard sets per muscle in workouts started from `from` up to `to`. Sets that only help out count as half. */
+export function setsByMuscle(sessions: Session[], from: number, to: number): Heat {
+  const loads: Heat = {};
+  for (const s of sessions) if (s.startedAt >= from && s.startedAt < to) for (const e of s.exercises) addLoad(loads, e);
+  return loads;
+}
+
+export type MuscleStatus = Recovery & { /** Hard sets in the last 7 days. */ sets: number; /** Hours since it was last worked, or null if it never was. */ since: number | null };
+
+/** Every muscle: how recovered it is, how much it did this week and how long ago that was. Most tired first. */
+export function muscleStatus(sessions: Session[], at: number): MuscleStatus[] {
+  const tired = new Map(recovery(sessions, at).map((r) => [r.muscle, r]));
+  const sets = setsByMuscle(sessions, at - 7 * DAY, at + 1);
+  const last: Heat = {};
+  for (const s of sessions) {
+    if (s.startedAt > at) continue;
+    for (const e of s.exercises) if (e.sets.length) for (const m of [...e.primary, ...e.secondary]) last[m] = Math.max(last[m] ?? 0, endOf(s));
+  }
+  return (Object.keys(muscleNames) as Muscle[]).map((muscle) => ({
+    ...(tired.get(muscle) ?? { muscle, recovered: 1, hoursLeft: 0 }),
+    sets: sets[muscle] ?? 0, since: last[muscle] === undefined ? null : Math.max((at - last[muscle]) / HOUR, 0),
+  })).sort((a, b) => b.hoursLeft - a.hoursLeft || (a.since ?? Infinity) - (b.since ?? Infinity) || 0);
 }
 
 export const fatigue = (list: Recovery[]): Heat => Object.fromEntries(list.map((r) => [r.muscle, 1 - r.recovered]));

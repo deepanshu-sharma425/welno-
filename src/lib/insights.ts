@@ -44,6 +44,22 @@ export function weeklyAverages(weights: Weights, at: number, weeks = 13): WeekAv
   });
 }
 
+export type WeighIn = { day: string; at: number; kg: number; /** Since the weigh-in before it, or null for the first. */ change: number | null };
+export type WeighInMonth = { at: number; average: number; data: WeighIn[] };
+/** Every weigh-in, newest first, grouped by month. */
+export function weighInsByMonth(weights: Weights): WeighInMonth[] {
+  const months = new Map<string, WeighIn[]>();
+  let before: number | null = null;
+  for (const day of Object.keys(weights).sort()) {
+    const kg = weights[day];
+    const month = months.get(day.slice(0, 7)) ?? [];
+    month.push({ day, at: noon(day), kg, change: before === null ? null : kg - before });
+    months.set(day.slice(0, 7), month);
+    before = kg;
+  }
+  return [...months.values()].reverse().map((list) => ({ at: list[0].at, average: average(list.map((w) => w.kg)), data: list.reverse() }));
+}
+
 /** Progress towards a target weight, and the recent pace. */
 export function weightPlan(weights: Weights, kg: number, target: WeightTarget | null, at: number) {
   const days = Object.keys(weights).filter((d) => d >= dayKey(at - 28 * DAY) && d <= dayKey(at)).sort();
