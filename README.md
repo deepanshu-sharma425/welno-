@@ -86,7 +86,7 @@
 - Vibrations for taps, dials, finished sets and records, with an off switch in Settings.
 - Light and dark, six colours, metric or imperial.
 - Works without a connection: what you log is saved on the phone first and backed up later.
-- Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background.
+- Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background. On a virtual phone with 2 GB and Android 9, it used about 100 MB on Home and 170 MB after opening nine screens.
 
 ## More screenshots
 
